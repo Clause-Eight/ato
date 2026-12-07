@@ -189,3 +189,27 @@ func tokenize(s string) []string {
 	flush()
 	return words
 }
+
+// Entry is one phrase of the dictionary as Field matches it: its folded words, and what a name containing them holds.
+type Entry struct {
+	Tokens   []string               `json:"tokens"`
+	Category domain.DataCategory    `json:"category"`
+	Special  domain.SpecialCategory `json:"special,omitempty"`
+}
+
+// Dictionary returns the phrases Field matches, in the order it tries them, and the phrases that rule a name out.
+// It is for tools that match field names the same way outside Go.
+func Dictionary() (entries []Entry, excludedTokens [][]string) {
+	for _, cat := range order {
+		for _, p := range phrases[cat] {
+			entries = append(entries, Entry{Tokens: p.tokens, Category: p.class.Category, Special: p.class.Special})
+		}
+	}
+	for _, p := range excluded {
+		excludedTokens = append(excludedTokens, p.tokens)
+	}
+	return entries, excludedTokens
+}
+
+// Tokenize splits a name into folded words the way Field does.
+func Tokenize(name string) []string { return tokenize(name) }
