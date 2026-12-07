@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -66,6 +67,28 @@ func TestConformance(t *testing.T) {
 	}
 	if lines != 120 || invalid == 0 {
 		t.Fatalf("%d lines, %d invalid", lines, invalid)
+	}
+}
+
+func TestSamples(t *testing.T) {
+	var b strings.Builder
+	if err := run([]string{"samples"}, &b); err != nil {
+		t.Fatal(err)
+	}
+	var got map[string][]string
+	if err := json.Unmarshal([]byte(b.String()), &got); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(got["card"], "4242424242424242") {
+		t.Errorf("card samples = %v, want the Stripe test card", got["card"])
+	}
+	if !slices.Contains(got["de-tax-id"], "86095742719") {
+		t.Errorf("de-tax-id samples = %v, want the ELSTER worked example", got["de-tax-id"])
+	}
+	for name, values := range got {
+		if !slices.IsSorted(values) {
+			t.Errorf("%s samples are not sorted", name)
+		}
 	}
 }
 
