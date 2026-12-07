@@ -10,3 +10,7 @@ sex-life-or-sexual-orientation: szexuális irányultság, szexuális élet, szex
 criminal-convictions-and-offences: erkölcsi bizonyítvány, büntetett előélet, büntetlen előélet, bűnügyi nyilvántartás, bűncselekmény, bűncselekmények, elítélés, büntetőjogi elítélés, szabadságvesztés
 demographic: nem, neme, állampolgárság, családi állapot, életkor, születési hely
 online-identifier: ip cím, eszközazonosító, mac cím, hirdetési azonosító
+name: név, kártyabirtokos, kártyabirtokos neve
+address: utca, település
+financial: lejárati dátum, lejárat
+not: fájl név, termék név, cég név, szolgáltatás név

@@ -11,10 +11,10 @@ criminal-convictions-and-offences: criminal record, criminal history, criminal c
 demographic: gender, sex, nationality, citizenship, marital status, age, place of birth
 online-identifier: ip address, ip addr, client ip, remote addr, device id, imei, mac address, advertising id, idfa, gaid, cookie id, user agent
 not: health check, healthcheck, health status code, health endpoint, container health, health probe, condition type, race condition, union all, union type, sex appeal
-name: first name, last name, surname, full name, given name, family name, middle name, maiden name
+name: first name, last name, surname, full name, given name, family name, middle name, maiden name, cardholder name, card holder name, cardholder, card holder, account holder, account holder name, holder name, customer name, beneficiary name, payer name, recipient name, contact name
 contact: email, email address, phone, phone number, mobile, mobile number, telephone, fax, msisdn
 address: address, street, street address, house number, postal code, postcode, zip code, address line
-government-identifier: ssn, social security number, national id, passport number, tax id, tax number, driver license, driving licence, id card number, id number
-financial: iban, bank account, account number, card number, credit card, salary, income, credit score
+government-identifier: ssn, social security number, national id, passport number, tax id, tax number, driver license, driving licence, id card number, id number, document number, identity document number, id document number
+financial: iban, bank account, account number, card number, credit card, salary, income, credit score, cvv, cvv2, cvc, cvc2, card security code, card verification code, card expiry, card expiration, expiry date, expiration date, exp date, exp month, exp year, expiry month, expiry year, expiration month, expiration year
 birth-date: birth date, date of birth, dob, birthday, birthdate
 location: latitude, longitude, geolocation, gps, coordinates, geo location, lat lng
