@@ -10,3 +10,7 @@ sex-life-or-sexual-orientation: orientare sexuală, viață sexuală, sexualitat
 criminal-convictions-and-offences: cazier judiciar, cazier, certificat de cazier, antecedente penale, condamnare, condamnări, condamnare penală, infracțiune, infracțiuni, pedeapsă cu închisoarea
 demographic: sex, naționalitate, cetățenie, stare civilă, vârstă, locul nașterii, loc naștere
 online-identifier: adresă ip, id dispozitiv, adresă mac, identificator publicitar
+name: nume, titular card, nume titular, titular cont
+address: stradă, localitate
+financial: data expirării, dată expirare, cod cvv
+not: nume fișier, nume serviciu, nume produs, nume firmă, nume companie, nume aplicație, nume host

@@ -57,6 +57,26 @@ func TestField(t *testing.T) {
 		"first_name":              {Category: domain.CategoryName},
 		"firstname":               {Category: domain.CategoryName},
 		"prenume":                 {Category: domain.CategoryName},
+		"nume":                    {Category: domain.CategoryName},
+		"numeTitular":             {Category: domain.CategoryName},
+		"cardholderName":          {Category: domain.CategoryName},
+		"card_holder":             {Category: domain.CategoryName},
+		"customerName":            {Category: domain.CategoryName},
+		"nev":                     {Category: domain.CategoryName},
+		"име":                     {Category: domain.CategoryName},
+		"ime":                     {Category: domain.CategoryName},
+		"cvv":                     {Category: domain.CategoryFinancial},
+		"cardSecurityCode":        {Category: domain.CategoryFinancial},
+		"expirationDate":          {Category: domain.CategoryFinancial},
+		"expMonth":                {Category: domain.CategoryFinancial},
+		"data_expirarii":          {Category: domain.CategoryFinancial},
+		"lejarati_datum":          {Category: domain.CategoryFinancial},
+		"documentNumber":          {Category: domain.CategoryIdentifier},
+		"strada":                  {Category: domain.CategoryAddress},
+		"utca":                    {Category: domain.CategoryAddress},
+		"улица":                   {Category: domain.CategoryAddress},
+		"clientIp":                {Category: domain.CategoryOnline},
+		"userAgent":               {Category: domain.CategoryOnline},
 		"email_address":           {Category: domain.CategoryContact},
 		"phoneNumber":             {Category: domain.CategoryContact},
 		"cnp":                     {Category: domain.CategoryIdentifier},
@@ -79,7 +99,8 @@ func TestField(t *testing.T) {
 
 func TestFieldsThatAreNotPersonalData(t *testing.T) {
 	for _, name := range []string{"id", "created_at", "health_check", "healthCheck", "trace_id", "status", "order_total", "race_condition", "union_type", "card_title", "unionAll", "price", "description", "condition", "Health", "dns", "dns_search", "diagnosticInfo", "medical", "symptoms", "gen", "hit",
-		"sentence", "sentence_id", "first_sentence", "sentenceCount", "offense_rating", "world_view", "background_color", "check_result", "record_id", "police_station", "domain", "dom_node"} {
+		"sentence", "sentence_id", "first_sentence", "sentenceCount", "offense_rating", "world_view", "background_color", "check_result", "record_id", "police_station", "domain", "dom_node",
+		"name", "serviceName", "fileName", "nume_fisier", "numeProdus", "termek_nev", "име_на_файл", "ime_datoteke", "time", "runtime", "expires_at", "security_group"} {
 		if got, ok := Field(name); ok {
 			t.Errorf("%s classified as %+v", name, got)
 		}
