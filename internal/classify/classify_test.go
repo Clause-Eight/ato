@@ -64,6 +64,7 @@ func TestField(t *testing.T) {
 		"customerName":            {Category: domain.CategoryName},
 		"nev":                     {Category: domain.CategoryName},
 		"име":                     {Category: domain.CategoryName},
+		"ime":                     {Category: domain.CategoryName},
 		"cvv":                     {Category: domain.CategoryFinancial},
 		"cardSecurityCode":        {Category: domain.CategoryFinancial},
 		"expirationDate":          {Category: domain.CategoryFinancial},
@@ -99,7 +100,7 @@ func TestField(t *testing.T) {
 func TestFieldsThatAreNotPersonalData(t *testing.T) {
 	for _, name := range []string{"id", "created_at", "health_check", "healthCheck", "trace_id", "status", "order_total", "race_condition", "union_type", "card_title", "unionAll", "price", "description", "condition", "Health", "dns", "dns_search", "diagnosticInfo", "medical", "symptoms", "gen", "hit",
 		"sentence", "sentence_id", "first_sentence", "sentenceCount", "offense_rating", "world_view", "background_color", "check_result", "record_id", "police_station", "domain", "dom_node",
-		"name", "serviceName", "fileName", "nume_fisier", "numeProdus", "termek_nev", "име_на_файл", "expires_at", "security_group"} {
+		"name", "serviceName", "fileName", "nume_fisier", "numeProdus", "termek_nev", "име_на_файл", "ime_datoteke", "time", "runtime", "expires_at", "security_group"} {
 		if got, ok := Field(name); ok {
 			t.Errorf("%s classified as %+v", name, got)
 		}

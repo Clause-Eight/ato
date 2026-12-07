@@ -10,3 +10,5 @@ sex-life-or-sexual-orientation: spolna orijentacija, seksualna orijentacija, spo
 criminal-convictions-and-offences: kaznena evidencija, uvjerenje o nekažnjavanju, nekažnjavanje, osuda, osude, kazneno djelo, kaznena djela, kazna zatvora
 demographic: spol, nacionalnost, državljanstvo, bračno stanje, dob, mjesto rođenja
 online-identifier: ip adresa, identifikator uređaja, mac adresa
+name: ime
+not: ime datoteke, ime proizvoda, ime tvrtke, ime usluge
