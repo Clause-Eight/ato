@@ -9,6 +9,7 @@ import (
 	"io"
 	"math/rand"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/Clause-Eight/ato/v2/internal/classify"
@@ -20,6 +21,7 @@ const usage = `usage:
   ato-export keys                                  field-name dictionary as JSON
   ato-export key-cases                             field names with ATO's classification, as JSON lines
   ato-export conformance [-n N] detector...        synthetic values with ATO's verdict, as JSON lines
+  ato-export samples                               published sample values per detector, normalized, as JSON
 `
 
 func main() {
@@ -39,6 +41,8 @@ func run(args []string, w io.Writer) error {
 		return keys(w)
 	case "key-cases":
 		return keyCases(w)
+	case "samples":
+		return samples(w)
 	case "conformance":
 		n, names, err := conformanceArgs(args[1:])
 		if err != nil {
@@ -68,6 +72,21 @@ type keyCase struct {
 	Name     string `json:"name"`
 	Category string `json:"category,omitempty"`
 	Special  string `json:"special,omitempty"`
+}
+
+// samples writes the published sample values each detector knows (specimen documents, test card numbers, worked
+// examples in specifications) in the normalized form a match is compared in, sorted for stable output.
+func samples(w io.Writer) error {
+	out := map[string][]string{}
+	for _, d := range detectors.All() {
+		for v := range d.Samples {
+			out[d.Name] = append(out[d.Name], v)
+		}
+		slices.Sort(out[d.Name])
+	}
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	return enc.Encode(out)
 }
 
 func keys(w io.Writer) error {
