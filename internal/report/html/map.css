@@ -26,7 +26,7 @@ dd{margin:0}
 caption{text-align:left;color:var(--muted);font-size:12px;padding:6px 10px;caption-side:top}
 @media (max-width:600px){dl{grid-template-columns:1fr}dd{margin-bottom:6px}}
 @media print{
-:root{--paper:#fff;--surface:#fff;--ink:#000;--muted:#333;--line:#999;--brand:#000;--chip:#eee}
+:root{--paper:#fff;--surface:#fff;--ink:#000;--muted:#333;--line:#999;--brand:#000}
 body{font-size:11pt}
 main{max-width:none;padding:0}
 a{color:#000;text-decoration:none}

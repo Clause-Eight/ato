@@ -212,7 +212,7 @@ func settingWords(s string) string {
 }
 
 func writeMapHTML(w io.Writer, m DataMap) error {
-	page := mapPage{CSS: htmlCSS() + mapCSS(), Tool: Product, Version: m.Version,
+	page := mapPage{CSS: htmlCSS("style.css") + htmlCSS("map.css"), Tool: Product, Version: m.Version,
 		Read: schemasRead(m.Summary), Unread: unread(m.Summary), Settings: SettingsLines(m.Summary)}
 	var cats, specials []string
 	for _, c := range m.Map.Categories() {
@@ -241,11 +241,6 @@ func writeMapHTML(w io.Writer, m DataMap) error {
 		page.Decisions = mapDecisions(m.Map)
 	}
 	return htmlTemplates.ExecuteTemplate(w, "map.html", page)
-}
-
-func mapCSS() template.CSS {
-	css, _ := htmlFiles.ReadFile("html/map.css")
-	return template.CSS(css)
 }
 
 func removalWords(assessed bool, rs []domain.Removal, none string) (string, []place) {

@@ -6,8 +6,6 @@ import (
 	"io"
 	"sort"
 	"strings"
-
-	"github.com/Clause-Eight/ato/v2/internal/domain"
 )
 
 //go:embed html/*
@@ -15,46 +13,10 @@ var htmlFiles embed.FS
 
 var htmlTemplates = template.Must(template.New("").Funcs(template.FuncMap{"join": strings.Join}).ParseFS(htmlFiles, "html/*.html"))
 
-func init() { register("html", writeHTML) }
-
-func htmlCSS() template.CSS {
-	css, _ := htmlFiles.ReadFile("html/style.css")
+// htmlCSS is one of the embedded style sheets, written into the page so that it loads nothing.
+func htmlCSS(name string) template.CSS {
+	css, _ := htmlFiles.ReadFile("html/" + name)
 	return template.CSS(css)
-}
-
-type labelCount struct {
-	Label, Country string
-	Count          int
-}
-
-// writeHTML writes one self-contained page for people who do not use the command line. It loads nothing from
-// the network, and its content security policy forbids it to.
-func writeHTML(w io.Writer, r Report, _ Options) error {
-	files := map[string]bool{}
-	counts := map[[2]string]int{}
-	high := 0
-	for _, f := range r.Findings {
-		files[f.Location.Path] = true
-		counts[[2]string{f.Title(), strings.Join(f.Countries(), ", ")}]++
-		if f.Confidence == domain.High {
-			high++
-		}
-	}
-	byLabel := make([]labelCount, 0, len(counts))
-	for k, n := range counts {
-		byLabel = append(byLabel, labelCount{Label: k[0], Country: k[1], Count: n})
-	}
-	sort.Slice(byLabel, func(i, j int) bool {
-		if byLabel[i].Count != byLabel[j].Count {
-			return byLabel[i].Count > byLabel[j].Count
-		}
-		return byLabel[i].Label < byLabel[j].Label
-	})
-	return htmlTemplates.ExecuteTemplate(w, "findings.html", map[string]any{
-		"CSS": htmlCSS(), "Tool": Product, "Version": r.Version, "Root": r.Root, "Findings": r.Findings,
-		"Files": len(files), "Scanned": r.Summary.FilesScanned, "High": high, "ByLabel": byLabel, "Unread": unread(r.Summary),
-		"Settings": SettingsLines(r.Summary), "Verdict": verdict(r.Summary),
-	})
 }
 
 type containerRow struct {
@@ -93,7 +55,7 @@ func writeInventoryHTML(w io.Writer, inv Inventory) error {
 	}
 	sort.Slice(containers, func(i, j int) bool { return containers[i].Name < containers[j].Name })
 	return htmlTemplates.ExecuteTemplate(w, "inventory.html", map[string]any{
-		"CSS": htmlCSS(), "Tool": Product, "Version": inv.Version, "Entries": inv.Entries,
+		"CSS": htmlCSS("style.css"), "Tool": Product, "Version": inv.Version, "Entries": inv.Entries,
 		"Containers": containers, "Special": special, "Files": inv.Summary.FilesScanned,
 		"Unread": unread(inv.Summary), "Settings": SettingsLines(inv.Summary), "Read": schemasRead(inv.Summary),
 	})
