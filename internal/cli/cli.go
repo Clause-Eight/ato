@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/Clause-Eight/ato/v2/internal/art9"
@@ -70,7 +71,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	if errors.Is(err, flag.ErrHelp) {
 		return ExitClean
 	}
-	fmt.Fprintf(stderr, "ato: %s\n", err)
+	// An error can quote a settings key or a path, which may hold personal data.
+	fmt.Fprintf(stderr, "ato: %s\n", engine.MaskText(err.Error(), detectors.All()))
 	var ue usageError
 	if errors.As(err, &ue) {
 		fmt.Fprintln(stderr, "Run `ato help` for usage.")
@@ -105,12 +107,12 @@ Scan flags:
   --baseline FILE          baseline file (default: <path>/.ato-baseline.json)
   --show-values            print found values in full in text output (never in files)
   --max-rows N             read at most N rows of each CSV, TSV or JSON Lines file; 0 reads every row
+                           (default: 100000)
   --allow-partial          exit 0 or 1 even when a file was not read in full (cut at max_rows, over a
                            size limit, or a document format ATO does not open); see exit codes
-                           (default: 100000)
   --image FILE             scan a saved container image (docker save or OCI layout tar) instead of a path
 
-Archives (.gz, .tar, .tar.gz, .tgz) are scanned inside; findings name the entry, as in
+Archives (.gz, .tar, .tgz, .zip, .jar) are scanned inside; findings name the entry, as in
 dump.tar.gz!/data/users.csv. Limits against archive bombs are settings: max_archive_bytes,
 max_archive_entries and max_archive_depth.
 
@@ -125,7 +127,8 @@ Fix flags: --config, --include, --exclude, --min-confidence, --countries, --no-g
   --dry-run                print the changes as a diff with found values masked, and change nothing
   --all                    also replace values outside test, fixture and example paths
 
-Exit codes: 0 nothing found, 1 findings, 2 usage or settings error, 3 some files could not be read.
+Exit codes: 0 nothing found, 1 findings, 2 usage or settings error, 3 the scan is incomplete: a file was
+not read, or not in full, or nothing was scanned. Every report ends with what was not looked at.
 `
 
 // deprecatedFlags maps a deprecated flag to what replaces it. A deprecated flag keeps working and prints a
@@ -339,17 +342,59 @@ func runScan(args []string, stdout, stderr io.Writer) (int, error) {
 		}
 		findings, res.Summary.Baselined = b.Filter(findings)
 	}
-	findings = atLeast(findings, cfg)
-	if err := writeReport(f, report.Report{Tool: "ato", Version: Version, Root: root, Findings: findings, Summary: res.Summary}, stdout); err != nil {
+	res.Findings = atLeast(findings, cfg)
+	res.Summary.Settings = settingsInUse(f, cfg, root)
+	res.Summary.Settings.BelowThreshold = len(findings) - len(res.Findings)
+	dets := enabledDetectors(cfg)
+	res = res.MaskNames(dets)
+	findings = res.Findings
+	if err := writeReport(f, report.Report{Tool: "ato", Version: Version, Root: engine.MaskNames(dets)(root), Findings: findings, Summary: res.Summary}, stdout); err != nil {
 		return 0, err
 	}
 	switch {
 	case len(findings) > 0:
 		return ExitFindings, nil
-	case incomplete(res.Summary, cfg):
+	case incomplete(res.Summary, cfg, f):
 		return ExitIncomplete, nil
 	}
 	return ExitClean, nil
+}
+
+// settingsInUse are the settings in effect that make a scan look at less, for the end of every report.
+func settingsInUse(f scanFlags, cfg config.Config, root string) domain.Settings {
+	s := domain.Settings{Include: cfg.Include, Exclude: cfg.Exclude, AllowPartial: cfg.AllowPartial, MinConfidence: cfg.MinConfidence}
+	if root == "-" {
+		root = "."
+		s.Include, s.Exclude = nil, nil
+	}
+	path := f.configPath
+	if path == "" {
+		path = defaultFile(scanDir(root), config.FileName, config.LegacyFileName, nil)
+	}
+	if exists(path) {
+		s.File = filepath.ToSlash(filepath.Base(path))
+	}
+	onByDefault := map[string]bool{}
+	for _, d := range detectors.All() {
+		onByDefault[d.Name] = d.OnByDefault
+	}
+	for name, on := range cfg.Detectors {
+		def, national := onByDefault[name]
+		offAnyway := national && !def || name == engine.NoErasureDetector || name == engine.NoRetentionDetector
+		if !on && !offAnyway {
+			s.DetectorsOff = append(s.DetectorsOff, name)
+		}
+	}
+	sort.Strings(s.DetectorsOff)
+	if !cfg.Countries.All() {
+		for c, on := range cfg.Countries {
+			if on {
+				s.Countries = append(s.Countries, c)
+			}
+		}
+		sort.Strings(s.Countries)
+	}
+	return s
 }
 
 func collect(f scanFlags, root string) (engine.Result, config.Config, error) {
@@ -372,9 +417,10 @@ func collect(f scanFlags, root string) (engine.Result, config.Config, error) {
 	erasure := cfg.Enabled(engine.NoErasureDetector, []string{domain.CrossBorder}, false)
 	retention := cfg.Enabled(engine.NoRetentionDetector, []string{domain.CrossBorder}, false)
 	if root == "-" {
-		fs, err := engine.ScanReader("<stdin>", Stdin, dets)
-		warnLegacyIgnore(fs, f.stderr)
-		return engine.Result{Findings: fs, Summary: domain.Summary{FilesScanned: 1}}, cfg, err
+		res, err := engine.ScanStream("<stdin>", Stdin, engine.Request{Detectors: dets, Walk: walk.Options{
+			Limits: walk.Limits{MaxBytes: cfg.MaxArchiveBytes, MaxEntries: cfg.MaxArchiveEntries, MaxDepth: cfg.MaxArchiveDepth}}})
+		warnLegacyIgnore(res.Findings, f.stderr)
+		return res, cfg, err
 	}
 	req := engine.Request{
 		Root: root,
@@ -385,6 +431,7 @@ func collect(f scanFlags, root string) (engine.Result, config.Config, error) {
 		SpecialCategories: cfg.Enabled(engine.SpecialCategoryDetector, []string{domain.CrossBorder}, true),
 		Sinks:             cfg.Enabled(engine.SinkDetector, []string{domain.CrossBorder}, true),
 		Inventory:         f.inventory,
+		ModelsUnread:      f.inventory,
 		Recipients:        f.recipients,
 		Lifecycle:         f.lifecycle || erasure || retention,
 		ErasureFindings:   erasure,
@@ -471,7 +518,7 @@ func warnLegacyIgnore(fs []domain.Finding, stderr io.Writer) {
 		}
 	}
 	if n > 0 && stderr != nil {
-		fmt.Fprintf(stderr, "ato: %d %s use the deprecated pii-eu:ignore comment (first in %s); write ato:ignore instead\n", n, plural(n, "finding", "findings"), first)
+		fmt.Fprintf(stderr, "ato: %d %s use the deprecated pii-eu:ignore comment (first in %s); write ato:ignore instead\n", n, plural(n, "finding", "findings"), engine.MaskNames(detectors.All())(first))
 	}
 }
 
@@ -496,7 +543,7 @@ func runBaseline(args []string, stdout, stderr io.Writer) (int, error) {
 	if root == "-" {
 		return 0, usageError{"a baseline needs a folder or file, not stdin"}
 	}
-	res, _, err := collect(f, root)
+	res, cfg, err := collect(f, root)
 	if err != nil {
 		return 0, err
 	}
@@ -512,7 +559,20 @@ func runBaseline(args []string, stdout, stderr io.Writer) (int, error) {
 		return 0, fmt.Errorf("cannot write %s: %w", path, err)
 	}
 	fmt.Fprintf(stdout, "Baseline written to %s with %d %s. Commit it so CI reports only new findings.\n", path, len(findings), plural(len(findings), "finding", "findings"))
-	return ExitClean, nil
+	res.Summary.Settings = settingsInUse(f, cfg, root)
+	res = res.MaskNames(enabledDetectors(cfg))
+	lines := append(report.UnreadLines(res.Summary), report.SettingsLines(res.Summary)...)
+	if incomplete(res.Summary, cfg, f) {
+		lines = append(lines, "the baseline is not complete: personal data in what was not read is not in it")
+	}
+	printLines(stderr, lines)
+	return exitFor(res.Summary, cfg, f), nil
+}
+
+func printLines(w io.Writer, lines []string) {
+	for _, l := range lines {
+		fmt.Fprintf(w, "ato: %s\n", l)
+	}
 }
 
 func plural(n int, one, many string) string {
@@ -743,7 +803,9 @@ func runInventory(args []string, stdout, stderr io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	inv := report.Inventory{Tool: "ato", Version: Version, Entries: res.Inventory, Stores: res.Stores, Files: res.Summary.FilesScanned}
+	res.Summary.Settings = settingsInUse(f, cfg, root)
+	res = res.MaskNames(enabledDetectors(cfg))
+	inv := report.Inventory{Tool: "ato", Version: Version, Entries: res.Inventory, Stores: res.Stores, Summary: res.Summary}
 	w := stdout
 	if f.output != "" {
 		file, err := os.Create(f.output)
@@ -756,10 +818,11 @@ func runInventory(args []string, stdout, stderr io.Writer) (int, error) {
 	if err := report.WriteInventory(f.format, w, inv); err != nil {
 		return 0, err
 	}
-	if incomplete(res.Summary, cfg) {
-		return ExitIncomplete, nil
+	if f.format == "csv" {
+		// The CSV has fixed columns and no place for remarks.
+		printLines(stderr, append(report.UnreadLines(res.Summary), report.SettingsLines(res.Summary)...))
 	}
-	return ExitClean, nil
+	return exitFor(res.Summary, cfg, f), nil
 }
 
 func contains(xs []string, x string) bool {
@@ -803,11 +866,13 @@ func runMap(args []string, stdout, stderr io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	res.Summary.Settings = settingsInUse(f, cfg, root)
+	res = res.MaskNames(enabledDetectors(cfg))
 	findings, _ := withoutIgnored(res.Findings)
 	m := datamap.Build(datamap.Input{Inventory: res.Inventory, Findings: findings, Recipients: res.Recipients, Lifecycle: res.Lifecycle, Infra: res.Stores})
 	if previous != nil {
 		changes := datamap.Diff(*previous, m)
-		dm := report.DataMap{Tool: "ato", Version: Version, Map: m, Previous: previous, PreviousName: filepath.Base(f.diff)}
+		dm := report.DataMap{Tool: "ato", Version: Version, Map: m, Summary: res.Summary, Previous: previous, PreviousName: filepath.Base(f.diff)}
 		switch {
 		case f.output != "":
 			if err := writeMapFile(f, dm); err != nil {
@@ -821,19 +886,26 @@ func runMap(args []string, stdout, stderr io.Writer) (int, error) {
 			if len(changes) > 0 {
 				return ExitFindings, nil
 			}
-			return ExitClean, nil
+			return exitFor(res.Summary, cfg, f), nil
 		}
+		notes := append(report.UnreadLines(res.Summary), report.SettingsLines(res.Summary)...)
 		if len(changes) == 0 {
-			fmt.Fprintln(stdout, "Nothing new since the previous map.")
-			return ExitClean, nil
+			text := "Nothing new since the previous map."
+			if !report.Complete(res.Summary) {
+				text = "Nothing new since the previous map in what was read."
+			}
+			fmt.Fprintln(stdout, text)
+			printLines(stdout, notes)
+			return exitFor(res.Summary, cfg, f), nil
 		}
 		fmt.Fprintf(stdout, "New since the previous map (%d):\n", len(changes))
 		for _, c := range changes {
 			fmt.Fprintf(stdout, "  %-18s %-17s %s\n", c.Component, c.Kind, c.Name)
 		}
+		printLines(stdout, notes)
 		return ExitFindings, nil
 	}
-	dm := report.DataMap{Tool: "ato", Version: Version, Map: m}
+	dm := report.DataMap{Tool: "ato", Version: Version, Map: m, Summary: res.Summary}
 	if f.output != "" {
 		if err := writeMapFile(f, dm); err != nil {
 			return 0, err
@@ -841,10 +913,7 @@ func runMap(args []string, stdout, stderr io.Writer) (int, error) {
 	} else if err := report.WriteMap(f.format, stdout, dm); err != nil {
 		return 0, err
 	}
-	if incomplete(res.Summary, cfg) {
-		return ExitIncomplete, nil
-	}
-	return ExitClean, nil
+	return exitFor(res.Summary, cfg, f), nil
 }
 
 func writeMapFile(f scanFlags, m report.DataMap) error {
@@ -859,8 +928,20 @@ func writeMapFile(f scanFlags, m report.DataMap) error {
 	return file.Close()
 }
 
-// incomplete reports whether a scan must exit 3: a file could not be read, or one that may hold personal data was
-// not read in full and allow_partial is off (ADR 8).
-func incomplete(s domain.Summary, cfg config.Config) bool {
-	return len(s.Unreadable) > 0 || !cfg.AllowPartial && len(report.NotRead(s)) > 0
+// incomplete reports whether a scan must exit 3: a file could not be read, or, unless allow_partial is on, one that
+// may hold personal data was not read in full or nothing was scanned at all (ADR 8, ADR 17). A commit without files to
+// scan is not incomplete.
+func incomplete(s domain.Summary, cfg config.Config, f scanFlags) bool {
+	if len(s.Unreadable) > 0 {
+		return true
+	}
+	return !cfg.AllowPartial && (len(report.NotRead(s)) > 0 || s.FilesScanned == 0 && !f.staged)
+}
+
+// exitFor is the exit code of a command that reports no findings of its own.
+func exitFor(s domain.Summary, cfg config.Config, f scanFlags) int {
+	if incomplete(s, cfg, f) {
+		return ExitIncomplete
+	}
+	return ExitClean
 }

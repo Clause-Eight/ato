@@ -114,6 +114,8 @@ type RecipientUse struct {
 	EEA      bool
 	Evidence string
 	Location Location
+	// TestPath is set when the file looks like a test, fixture or example.
+	TestPath bool
 }
 
 // Removal is a place in the code that removes data from a store: How names the mechanism ("SQL DELETE",

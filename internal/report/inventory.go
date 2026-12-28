@@ -10,7 +10,7 @@ import (
 )
 
 // InventorySchemaVersion is the version of the JSON inventory, versioned like the findings report.
-const InventorySchemaVersion = "2.1"
+const InventorySchemaVersion = "2.2"
 
 // Inventory is a draft record of the personal data a code base declares: field names and where they are, and the
 // data stores its Terraform deploys. Never values.
@@ -19,7 +19,7 @@ type Inventory struct {
 	Version string
 	Entries []domain.InventoryEntry
 	Stores  []domain.Store
-	Files   int
+	Summary domain.Summary
 }
 
 // InventoryFormats are the formats `ato inventory` writes.
@@ -31,6 +31,7 @@ type jsonInventory struct {
 	FilesScanned  int              `json:"files_scanned"`
 	Entries       []jsonInventoryE `json:"entries"`
 	Stores        []jsonStoreE     `json:"stores"`
+	Coverage      *jsonCoverage    `json:"coverage,omitempty"`
 }
 
 // jsonStoreE is a data store in the inventory. Tag values are left out: they are free text and may name people.
@@ -94,7 +95,7 @@ type jsonInventoryE struct {
 func WriteInventory(format string, w io.Writer, inv Inventory) error {
 	switch format {
 	case "json":
-		out := jsonInventory{SchemaVersion: InventorySchemaVersion, Tool: jsonTool{Name: inv.Tool, Version: inv.Version}, FilesScanned: inv.Files, Entries: make([]jsonInventoryE, 0, len(inv.Entries)), Stores: make([]jsonStoreE, 0, len(inv.Stores))}
+		out := jsonInventory{SchemaVersion: InventorySchemaVersion, Tool: jsonTool{Name: inv.Tool, Version: inv.Version}, FilesScanned: inv.Summary.FilesScanned, Entries: make([]jsonInventoryE, 0, len(inv.Entries)), Stores: make([]jsonStoreE, 0, len(inv.Stores)), Coverage: coverage(inv.Summary)}
 		for _, s := range inv.Stores {
 			out.Stores = append(out.Stores, storeEntry(s))
 		}

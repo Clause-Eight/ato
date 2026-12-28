@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the version of the JSON report. A new optional field is a minor bump; a removed or changed field is a major bump.
-const SchemaVersion = "2.2"
+const SchemaVersion = "2.3"
 
 func init() { register("json", writeJSON) }
 
@@ -33,6 +33,8 @@ type jsonSummary struct {
 	Baselined    int           `json:"baselined"`
 	Sampled      []jsonSkipped `json:"sampled,omitempty"`
 	Columns      []jsonColumn  `json:"columns,omitempty"`
+	Complete     bool          `json:"complete"`
+	Settings     *jsonSettings `json:"settings,omitempty"`
 }
 
 // jsonColumn counts the findings in one column of one data file or SQL table.
@@ -113,6 +115,8 @@ func writeJSON(w io.Writer, r Report, _ Options) error {
 			Baselined:    r.Summary.Baselined,
 			Sampled:      optional(r.Summary.Sampled),
 			Columns:      columns(r.Findings),
+			Complete:     Complete(r.Summary),
+			Settings:     settings(r.Summary),
 		},
 		Findings: make([]jsonFinding, 0, len(r.Findings)),
 	}

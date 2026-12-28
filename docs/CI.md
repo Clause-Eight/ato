@@ -10,7 +10,7 @@
     sarif: ato.sarif      # optional; upload it with github/codeql-action/upload-sarif
 ```
 
-Findings appear as annotations on the pull request; the step fails on findings unless `fail-on-findings: "false"`.
+Findings appear as annotations on the pull request; the step fails on findings unless `fail-on-findings: "false"`. It also fails when something that may hold personal data was not read, or when nothing was scanned; the annotations name the files. `allow-partial: "true"` accepts files not read in full, but never a file that cannot be opened.
 
 ## pre-commit
 

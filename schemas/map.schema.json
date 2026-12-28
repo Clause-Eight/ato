@@ -13,8 +13,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "2.0",
-      "description": "2.0 renamed the tool from pii-eu to ato (tool.name is ato) and changed no field; 1.1 added module_source on infrastructure entries. `ato map --diff` still reads 1.x maps."
+      "const": "2.1",
+      "description": "2.1 added coverage and test_only on recipients; 2.0 renamed the tool from pii-eu to ato (tool.name is ato) and changed no field; 1.1 added module_source on infrastructure entries. `ato map --diff` still reads 1.x maps."
     },
     "tool": {
       "type": "object",
@@ -42,6 +42,130 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/component"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "description": "What the scan read and what it did not.",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "files_scanned",
+        "schemas_read",
+        "not_read"
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean",
+          "description": "False when something that may hold personal data was not read, or when nothing was scanned."
+        },
+        "files_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "schemas_read": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Schemas, models and data file headers whose fields were read."
+        },
+        "not_read": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "reason"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "not_read": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "settings": {
+          "type": "object",
+          "description": "The settings, patterns and git rules that made the scan look at less or report less.",
+          "additionalProperties": false,
+          "required": [
+            "min_confidence",
+            "findings_below_min_confidence"
+          ],
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "The settings file used."
+            },
+            "detectors_off": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Detectors that are on by default and switched off."
+            },
+            "countries": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The only countries whose national detectors ran."
+            },
+            "include": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "files_not_included": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Files no include pattern matched."
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "files_excluded": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "git_ignored": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The first files and folders that git ignores and the scan left out."
+            },
+            "git_ignored_more": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many more git ignores."
+            },
+            "allow_partial": {
+              "type": "boolean"
+            },
+            "min_confidence": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "findings_below_min_confidence": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
       }
     }
   },
@@ -224,6 +348,10 @@
           "items": {
             "$ref": "#/$defs/place"
           }
+        },
+        "test_only": {
+          "type": "boolean",
+          "description": "Only tests, fixtures or examples name it."
         }
       }
     },

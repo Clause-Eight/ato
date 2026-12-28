@@ -81,7 +81,11 @@ func fileReport() Report {
 				Location: domain.Location{Path: "docs/offer.docx", Line: 1, Column: 1}, Value: sentinel, Masked: "•••• •••••••", Confidence: domain.Medium,
 				Reasons: []string{"a person's name in the document's dc:creator"}, Fingerprint: "99990000aaaabbbbccccddddeeeeffff"},
 		},
-		Summary: domain.Summary{FilesScanned: 7, FilesSkipped: []domain.Skipped{{Path: "docs/offer.docx", Reason: "a document format ATO does not open; only its author metadata was read", NotRead: true}}},
+		Summary: domain.Summary{FilesScanned: 7, FilesSkipped: []domain.Skipped{{Path: "docs/offer.docx", Reason: "a document format ATO does not open; only its author metadata was read", NotRead: true}},
+			Unreadable: []domain.Skipped{{Path: "private", Reason: "cannot open the folder: permission denied"}},
+			LeftOut:    domain.LeftOut{Excluded: 12, NotIncluded: 1, GitIgnored: []string{"node_modules/", "dist/", ".env", "tmp/"}},
+			Settings: domain.Settings{File: ".ato.toml", DetectorsOff: []string{"ro-cnp"}, Countries: []string{"RO"}, Include: []string{"src/**"},
+				Exclude: []string{"vendor/"}, MinConfidence: domain.High, BelowThreshold: 3, AllowPartial: true}},
 	}
 }
 
@@ -179,7 +183,7 @@ func TestUnknownFormat(t *testing.T) {
 }
 
 func TestInventoryFormats(t *testing.T) {
-	inv := Inventory{Tool: "ato", Version: "test", Files: 1, Entries: []domain.InventoryEntry{{
+	inv := Inventory{Tool: "ato", Version: "test", Summary: domain.Summary{FilesScanned: 1}, Entries: []domain.InventoryEntry{{
 		Field:          domain.Field{Name: "diagnosis", Container: "patients", Format: "sql", Location: domain.Location{Path: "db/001.sql", Line: 3, Column: 3}},
 		Classification: domain.Classification{Category: domain.CategorySpecial, Special: domain.SpecialHealth, Matched: "diagnosis"},
 	}}}
@@ -207,7 +211,7 @@ func TestHTMLIsSelfContained(t *testing.T) {
 	if err := Write("html", &findings, sample(), Options{}); err != nil {
 		t.Fatal(err)
 	}
-	inv := Inventory{Tool: "ato", Version: "test", Files: 3, Entries: []domain.InventoryEntry{
+	inv := Inventory{Tool: "ato", Version: "test", Summary: domain.Summary{FilesScanned: 3}, Entries: []domain.InventoryEntry{
 		{Field: domain.Field{Name: "diagnosis", Container: "patients", Location: domain.Location{Path: "db/001.sql", Line: 4}}, Classification: domain.Classification{Category: domain.CategorySpecial, Special: domain.SpecialHealth}},
 		{Field: domain.Field{Name: "<script>", Container: "patients", Location: domain.Location{Path: "db/001.sql", Line: 5}}, Classification: domain.Classification{Category: domain.CategoryName}},
 	}}

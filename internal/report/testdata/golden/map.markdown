@@ -18,7 +18,7 @@ Personal data written to logs or telemetry:
 
 | Store | Categories of personal data | Special categories (Art. 9, 10) | Erasure (Art. 17) | Retention (Art. 5(1)(e)) | Source |
 |---|---|---|---|---|---|
-| `patients` | name | health | SQL DELETE (`services/clinic/repo.sql:7`) | none found | `services/clinic/db/001.sql:3` |
+| `patients` | name | health | SQL DELETE (`services/clinic/repo.sql:7`) | not determined | `services/clinic/db/001.sql:3` |
 
 | Recipient | Purpose | Established in the EEA | Where |
 |---|---|---|---|
@@ -28,3 +28,8 @@ Personal data written to logs or telemetry:
 |---|---|---|---|---|---|---|---|
 | `aws_s3_bucket.patient_exports` | object-storage | us-east-1 | no | yes | no | no | yes |
 
+## What this map does not cover
+
+ATO read 0 schemas in formats it knows, in 0 files. That something is not listed here is not evidence that there is no personal data.
+
+"Not determined" means that ATO found no code it understands that removes the data, not that there is none.

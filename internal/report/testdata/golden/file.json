@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.2",
+  "schema_version": "2.3",
   "tool": {
     "name": "ato",
     "version": "test"
@@ -14,9 +14,41 @@
         "not_read": true
       }
     ],
-    "unreadable": [],
+    "unreadable": [
+      {
+        "path": "private",
+        "reason": "cannot open the folder: permission denied"
+      }
+    ],
     "ignored": 0,
-    "baselined": 0
+    "baselined": 0,
+    "complete": false,
+    "settings": {
+      "file": ".ato.toml",
+      "detectors_off": [
+        "ro-cnp"
+      ],
+      "countries": [
+        "RO"
+      ],
+      "include": [
+        "src/**"
+      ],
+      "files_not_included": 1,
+      "exclude": [
+        "vendor/"
+      ],
+      "files_excluded": 12,
+      "git_ignored": [
+        "node_modules/",
+        "dist/",
+        ".env",
+        "tmp/"
+      ],
+      "allow_partial": true,
+      "min_confidence": "high",
+      "findings_below_min_confidence": 3
+    }
   },
   "findings": [
     {

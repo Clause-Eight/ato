@@ -91,7 +91,11 @@ func Find(p string, data []byte) []domain.RecipientUse {
 	for i, l := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
 		if dep {
 			for _, tok := range dependencyNames(name, l) {
-				if r, ok := byPackage[strings.ToLower(tok)]; ok {
+				r, ok := byPackage[strings.ToLower(tok)]
+				if !ok && pythonFile(name) {
+					r, ok = byPackage[strings.ReplaceAll(strings.ToLower(tok), "_", "-")]
+				}
+				if ok {
 					add(r, FromDependency, i+1, strings.Index(l, tok)+1)
 				}
 			}
@@ -129,6 +133,10 @@ func lookupImport(tok string) *Recipient {
 		if r, ok := byPackage[tok]; ok {
 			return r
 		}
+		// A Python package installed as sentry-sdk is imported as sentry_sdk.
+		if r, ok := byPackage[strings.ReplaceAll(tok, "_", "-")]; ok {
+			return r
+		}
 		i := strings.LastIndexAny(tok, "./")
 		if i <= 0 {
 			return nil
@@ -146,11 +154,13 @@ func dependencyFile(name string) bool {
 }
 
 var (
-	quoted     = regexp.MustCompile(`["']([@\w./:-]+)["']`)
-	reqName    = regexp.MustCompile(`^\s*([A-Za-z0-9][\w.-]*)`)
-	goModName  = regexp.MustCompile(`^\s*(?:require\s+)?([\w.-]+\.[\w.-]+/[\w./-]+)\s+v`)
-	mavenGroup = regexp.MustCompile(`<groupId>([\w.-]+)</groupId>\s*<artifactId>([\w.-]+)</artifactId>`)
-	gradleDep  = regexp.MustCompile(`["']([\w.-]+):([\w.-]+)(?::[\w.-]+)?["']`)
+	// pyRequirement is a quoted Python requirement with extras or a version, such as "sentry-sdk[fastapi]>=1.40".
+	pyRequirement = regexp.MustCompile(`["']([A-Za-z0-9][\w.-]*)\s*(?:\[[^\]"']*\]|[<>=~!;@ ])[^"']*["']`)
+	quoted        = regexp.MustCompile(`["']([@\w./:-]+)["']`)
+	reqName       = regexp.MustCompile(`^\s*([A-Za-z0-9][\w.-]*)`)
+	goModName     = regexp.MustCompile(`^\s*(?:require\s+)?([\w.-]+\.[\w.-]+/[\w./-]+)\s+v`)
+	mavenGroup    = regexp.MustCompile(`<groupId>([\w.-]+)</groupId>\s*<artifactId>([\w.-]+)</artifactId>`)
+	gradleDep     = regexp.MustCompile(`["']([\w.-]+):([\w.-]+)(?::[\w.-]+)?["']`)
 )
 
 // dependencyNames returns the package names on one line of a dependency file.
@@ -185,10 +195,20 @@ func dependencyNames(file, line string) []string {
 		}
 		out = append(out, name)
 	}
+	if pythonFile(file) {
+		for _, m := range pyRequirement.FindAllStringSubmatch(line, -1) {
+			out = append(out, m[1])
+		}
+	}
 	if m := reqName.FindStringSubmatch(line); m != nil && file == "pyproject.toml" {
 		out = append(out, m[1])
 	}
 	return out
+}
+
+// pythonFile reports whether a dependency file names Python packages, whose names treat - and _ alike.
+func pythonFile(name string) bool {
+	return name == "pyproject.toml" || name == "Pipfile" || name == "setup.py" || name == "setup.cfg" || strings.HasPrefix(name, "requirements")
 }
 
 // goPrefixes returns a Go module path and its shorter prefixes, so a module under a catalogued path matches.

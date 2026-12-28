@@ -52,7 +52,8 @@ func writeHTML(w io.Writer, r Report, _ Options) error {
 	})
 	return htmlTemplates.ExecuteTemplate(w, "findings.html", map[string]any{
 		"CSS": htmlCSS(), "Tool": Product, "Version": r.Version, "Root": r.Root, "Findings": r.Findings,
-		"Files": len(files), "Scanned": r.Summary.FilesScanned, "High": high, "ByLabel": byLabel, "Unreadable": r.Summary.Unreadable,
+		"Files": len(files), "Scanned": r.Summary.FilesScanned, "High": high, "ByLabel": byLabel, "Unread": unread(r.Summary),
+		"Settings": SettingsLines(r.Summary), "Verdict": verdict(r.Summary),
 	})
 }
 
@@ -93,7 +94,8 @@ func writeInventoryHTML(w io.Writer, inv Inventory) error {
 	sort.Slice(containers, func(i, j int) bool { return containers[i].Name < containers[j].Name })
 	return htmlTemplates.ExecuteTemplate(w, "inventory.html", map[string]any{
 		"CSS": htmlCSS(), "Tool": Product, "Version": inv.Version, "Entries": inv.Entries,
-		"Containers": containers, "Special": special, "Files": inv.Files,
+		"Containers": containers, "Special": special, "Files": inv.Summary.FilesScanned,
+		"Unread": unread(inv.Summary), "Settings": SettingsLines(inv.Summary), "Read": schemasRead(inv.Summary),
 	})
 }
 

@@ -22,5 +22,41 @@
         "begin": 1
       }
     }
+  },
+  {
+    "description": "ATO could not read private (cannot open the folder: permission denied)",
+    "check_name": "ato/not-read",
+    "fingerprint": "725d4357492b6c041dbe33b1419a8d44",
+    "severity": "info",
+    "location": {
+      "path": "private",
+      "lines": {
+        "begin": 1
+      }
+    }
+  },
+  {
+    "description": "ATO did not read all of docs/offer.docx (a document format ATO does not open; only its author metadata was read)",
+    "check_name": "ato/not-read",
+    "fingerprint": "68081cb89cda0ab459110b7a07bfa5ea",
+    "severity": "info",
+    "location": {
+      "path": "docs/offer.docx",
+      "lines": {
+        "begin": 1
+      }
+    }
+  },
+  {
+    "description": "settings read from .ato.toml; detectors switched off: ro-cnp; national detectors only for RO; not scanned, excluded by vendor/: 12 files; not scanned, not matched by include src/**: 1 file; not scanned, git ignores them: node_modules/, dist/, .env and 1 more (--no-git scans them); not shown: 3 findings below high confidence (--min-confidence low shows all); allow_partial is set, so files not read in full do not change the exit code",
+    "check_name": "ato/settings",
+    "fingerprint": "2961f8a30056931ff235e79ea8de00ff",
+    "severity": "info",
+    "location": {
+      "path": ".ato.toml",
+      "lines": {
+        "begin": 1
+      }
+    }
   }
 ]

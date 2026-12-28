@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"io"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -71,6 +72,9 @@ type mapPage struct {
 	Kinds                                string
 	Special, SpecialLaw                  string
 	ChangeCount, AddedCount, RemoveCount int
+	Read                                 string
+	Unread                               []domain.Skipped
+	Settings                             []string
 }
 
 type componentView struct {
@@ -208,7 +212,8 @@ func settingWords(s string) string {
 }
 
 func writeMapHTML(w io.Writer, m DataMap) error {
-	page := mapPage{CSS: htmlCSS() + mapCSS(), Tool: Product, Version: m.Version}
+	page := mapPage{CSS: htmlCSS() + mapCSS(), Tool: Product, Version: m.Version,
+		Read: schemasRead(m.Summary), Unread: unread(m.Summary), Settings: SettingsLines(m.Summary)}
 	var cats, specials []string
 	for _, c := range m.Map.Categories() {
 		if sp, ok := strings.CutPrefix(c, string(domain.CategorySpecial)+"/"); ok {
@@ -261,8 +266,8 @@ func componentPage(c datamap.Component) componentView {
 	out := componentView{Name: c.Name}
 	for _, s := range c.Stores {
 		sv := storeView{Name: s.Name, Kinds: wordList(s.Categories, categoryWords), Special: wordList(s.Special, specialWords), SpecialLaw: articles(s.Special)}
-		sv.Erasure, sv.ErasureAt = removalWords(s.Assessed, s.Erasure, "No code found that erases a person's data.")
-		sv.Retention, sv.RetentionAt = removalWords(s.Assessed, s.Retention, "No code found that removes old data.")
+		sv.Erasure, sv.ErasureAt = removalWords(s.Assessed, s.Erasure, "Not determined: ATO found no code it understands that erases a person's data.")
+		sv.Retention, sv.RetentionAt = removalWords(s.Assessed, s.Retention, "Not determined: ATO found no code it understands that removes old data.")
 		for _, f := range s.Fields {
 			fv := fieldView{Name: f.Name, Kind: categoryWords(f.Category), Where: placeOf(f.Location)}
 			if f.Special != "" {
@@ -273,7 +278,7 @@ func componentPage(c datamap.Component) componentView {
 		out.Stores = append(out.Stores, sv)
 	}
 	for _, r := range c.Recipients {
-		rv := recipientView{Name: r.Name, Purpose: r.Purpose, EEA: "yes"}
+		rv := recipientView{Name: testOnly(r), Purpose: r.Purpose, EEA: "yes"}
 		if !r.EEA {
 			rv.EEA = "no: check the transfer safeguard"
 		}
@@ -529,27 +534,82 @@ func sinkDecision(comp, cat string, where []place) decision {
 	}
 }
 
-// storeDecision is set when the code was checked and has no erasure path, no retention path or neither.
-func storeDecision(comp string, s datamap.Store) (decision, bool) {
-	if !s.Assessed || len(s.Erasure) > 0 && len(s.Retention) > 0 {
-		return decision{}, false
+// storesDecisions ask about erasure and about retention once each, however many stores ATO found no code for.
+func storesDecisions(stores []storeAt) []decision {
+	var noErasure, noRetention []storeAt
+	for _, s := range stores {
+		if s.Assessed && len(s.Erasure) == 0 {
+			noErasure = append(noErasure, s)
+		}
+		if s.Assessed && len(s.Retention) == 0 {
+			noRetention = append(noRetention, s)
+		}
 	}
-	d := decision{Title: "Store without erasure or retention: " + s.Name + " in " + comp}
-	switch {
-	case len(s.Erasure) == 0 && len(s.Retention) == 0:
-		d.Why = "No code was found that erases a person's data from " + s.Name + " or removes old data from it."
-		d.Decide = "Decide how a person's data is erased on request (GDPR Art. 17) and how long it is kept (Art. 5(1)(e))."
-	case len(s.Erasure) == 0:
-		d.Why = "No code was found that erases a person's data from " + s.Name + "."
-		d.Decide = "Decide how a person's data here is erased on request (GDPR Art. 17)."
-	default:
-		d.Why = "No code was found that removes old data from " + s.Name + "."
-		d.Decide = "Decide how long this data is kept and ask for a retention limit (GDPR Art. 5(1)(e))."
+	var out []decision
+	add := func(title, action, decide string, stores []storeAt) {
+		if len(stores) == 0 {
+			return
+		}
+		names, where := storeNames(stores)
+		out = append(out, decision{
+			Title:  title,
+			Why:    "Not determined for " + names + ": ATO found no code it understands that " + action + ". It may be done in a way ATO does not read.",
+			Decide: decide, Where: where,
+		})
 	}
-	if len(s.Fields) > 0 {
-		d.Where = []place{placeOf(s.Fields[0].Location)}
+	add("Erasure on request", "erases a person's data there", "Confirm how a person's data is erased on request (GDPR Art. 17).", noErasure)
+	add("Removal of old data", "removes old data there", "Decide how long this data is kept, and confirm what removes it (GDPR Art. 5(1)(e)).", noRetention)
+	return out
+}
+
+// storeAt is a store and the part of the code it is in.
+type storeAt struct {
+	comp string
+	datamap.Store
+}
+
+// storeNames names up to ten stores, and the places of the first three.
+func storeNames(stores []storeAt) (string, []place) {
+	var names []string
+	var where []place
+	for i, s := range stores {
+		if i == 10 {
+			names = append(names, fmt.Sprintf("%d more", len(stores)-10))
+			break
+		}
+		names = append(names, s.Name+" in "+s.comp)
+		if len(s.Fields) > 0 && len(where) < 3 {
+			where = append(where, placeOf(s.Fields[0].Location))
+		}
 	}
-	return d, true
+	return joinAnd(names), where
+}
+
+// recipientDecisions ask about each outside company once, however many parts of the code name it. A company that only
+// tests name needs no decision.
+func recipientDecisions(uses []recipientAt) []decision {
+	var out []decision
+	for i, u := range uses {
+		if u.TestOnly || slices.ContainsFunc(uses[:i], func(e recipientAt) bool { return e.Name == u.Name && !e.TestOnly }) {
+			continue
+		}
+		var comps []string
+		var where []place
+		for _, same := range uses[i:] {
+			if same.Name == u.Name && !same.TestOnly {
+				comps = append(comps, same.comp)
+				where = append(where, same.where...)
+			}
+		}
+		out = append(out, recipientDecision(joinAnd(comps), u.Recipient, where[:min(len(where), 3)]))
+	}
+	return out
+}
+
+type recipientAt struct {
+	comp string
+	datamap.Recipient
+	where []place
 }
 
 // infraDecision is set when a Terraform store linked to personal data is unencrypted, has no retention rule, is
@@ -594,6 +654,8 @@ var weakDecide = map[string]string{
 // changeDecisions lists what needs a decision because of a change since the previous map.
 func changeDecisions(m datamap.Map, cmp datamap.Comparison) []decision {
 	var special, other []decision
+	var stores []storeAt
+	var recipients []recipientAt
 	for _, ch := range cmp.Added {
 		where := evidence(m, ch)
 		c := component(m, ch.Component)
@@ -603,13 +665,13 @@ func changeDecisions(m datamap.Map, cmp datamap.Comparison) []decision {
 		case datamap.NewCategory:
 			other = append(other, categoryDecision(ch, where))
 		case datamap.NewRecipient:
-			other = append(other, recipientDecision(ch.Component, recipientOf(m, ch.Component, ch.Name), where))
+			recipients = append(recipients, recipientAt{ch.Component, recipientOf(m, ch.Component, ch.Name), where})
 		case datamap.NewSink:
 			other = append(other, sinkDecision(ch.Component, ch.Name, where))
 		case datamap.NewStore:
 			for _, s := range c.Stores {
-				if d, ok := storeDecision(ch.Component, s); ok && s.Name == ch.Name {
-					other = append(other, d)
+				if s.Name == ch.Name {
+					stores = append(stores, storeAt{ch.Component, s})
 				}
 			}
 		case datamap.NewInfra:
@@ -620,6 +682,7 @@ func changeDecisions(m datamap.Map, cmp datamap.Comparison) []decision {
 			}
 		}
 	}
+	other = append(append(recipientDecisions(recipients), other...), storesDecisions(stores)...)
 	// One decision per store, however many protections it lost.
 	for i := 0; i < len(cmp.Weakened); {
 		wk := cmp.Weakened[i]
@@ -640,22 +703,22 @@ func changeDecisions(m datamap.Map, cmp datamap.Comparison) []decision {
 // mapDecisions lists what needs a decision in a map with nothing to compare with: special-category data, outside
 // companies, stores without erasure or retention, cloud stores without protections, and logging of personal data.
 func mapDecisions(m datamap.Map) []decision {
-	var special, recipients, stores, sinks []decision
+	var special, infra, sinks []decision
+	var stores []storeAt
+	var recipients []recipientAt
 	for _, c := range m.Components {
 		for _, s := range c.Stores {
 			for _, sp := range s.Special {
 				special = append(special, specialDecision(c.Name, sp, evidence(m, datamap.Change{Component: c.Name, Kind: datamap.NewSpecial, Name: sp})))
 			}
-			if d, ok := storeDecision(c.Name, s); ok {
-				stores = append(stores, d)
-			}
+			stores = append(stores, storeAt{c.Name, s})
 		}
 		for _, r := range c.Recipients {
-			recipients = append(recipients, recipientDecision(c.Name, r, evidence(m, datamap.Change{Component: c.Name, Kind: datamap.NewRecipient, Name: r.Name})))
+			recipients = append(recipients, recipientAt{c.Name, r, evidence(m, datamap.Change{Component: c.Name, Kind: datamap.NewRecipient, Name: r.Name})})
 		}
 		for _, s := range c.Infra {
 			if d, ok := infraDecision(c.Name, s); ok {
-				stores = append(stores, d)
+				infra = append(infra, d)
 			}
 		}
 		seen := map[string]bool{}
@@ -666,7 +729,7 @@ func mapDecisions(m datamap.Map) []decision {
 			}
 		}
 	}
-	out := append(special, recipients...)
-	out = append(out, stores...)
+	out := append(special, recipientDecisions(recipients)...)
+	out = append(append(out, storesDecisions(stores)...), infra...)
 	return append(out, sinks...)
 }

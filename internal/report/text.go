@@ -38,11 +38,8 @@ func writeText(w io.Writer, r Report, opts Options) error {
 		b.WriteString("\n")
 	}
 	b.WriteString(summaryLine(r, files) + "\n")
-	for _, s := range r.Summary.Unreadable {
-		fmt.Fprintf(&b, "ato: could not read %s (%s)\n", s.Path, s.Reason)
-	}
-	for _, s := range NotRead(r.Summary) {
-		fmt.Fprintf(&b, "ato: did not read all of %s (%s)\n", s.Path, s.Reason)
+	for _, l := range append(UnreadLines(r.Summary), SettingsLines(r.Summary)...) {
+		b.WriteString("ato: " + l + "\n")
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
@@ -53,7 +50,7 @@ func summaryLine(r Report, files int) string {
 	parts := []string{}
 	switch n {
 	case 0:
-		parts = append(parts, "No personal data found")
+		parts = append(parts, verdict(r.Summary))
 	case 1:
 		parts = append(parts, "1 finding in 1 file")
 	default:

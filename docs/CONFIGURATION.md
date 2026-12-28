@@ -10,7 +10,7 @@ Everything ATO can be told: command-line flags, the `.ato.toml` file, exit codes
 | `--output FILE` | write the report to a file |
 | `--min-confidence` | `low`, `medium` (default) or `high` |
 | `--countries` | only these countries' national detectors, as ISO codes or presets: `--countries ro,bg` or `--countries cee`. Cross-border detectors (IBAN, cards, VAT, contact data) always run |
-| `--include`, `--exclude` | glob patterns; `**` crosses folders; repeatable |
+| `--include`, `--exclude` | glob patterns; `**` crosses folders; brackets are plain characters; repeatable |
 | `--staged` | scan the staged version of staged files |
 | `--baseline FILE` | baseline file (default `.ato-baseline.json` in the scanned folder) |
 | `--no-git` | walk the folder instead of asking git (inside a work tree, `.gitignore` is honoured) |
@@ -20,7 +20,16 @@ Everything ATO can be told: command-line flags, the `.ato.toml` file, exit codes
 
 ## Exit codes
 
-Exit codes: `0` nothing found, `1` findings, `2` usage or settings error, `3` the scan is incomplete: a file could not be read, or a file that may hold personal data was not read in full (cut at `max_rows`, over a size or archive limit, or a document format ATO does not open, such as `.xlsx` or `.pdf`). Each such file is listed with the reason. `--allow-partial` (or `allow_partial = true`) keeps the exit code at `0` or `1` for files not read in full; unreadable files still exit `3`.
+| Code | Meaning |
+|---|---|
+| `0` | Nothing found, and everything that may hold personal data was read |
+| `1` | Findings |
+| `2` | Usage or settings error |
+| `3` | The scan is incomplete: something was not read, or nothing was scanned |
+
+`3` covers files and folders that cannot be opened, data files cut at `max_rows`, files over a size or archive limit, document and database formats ATO does not open (such as `.xlsx`, `.pdf` or `.sqlite3`), a git repository inside the scanned one, a link that leads out of the folder, and a scan that matched no file. Each is listed with the reason. `--allow-partial` (or `allow_partial = true`) keeps the exit code at `0` or `1`, except for files and folders that cannot be opened. With `--staged`, a commit without files to scan exits `0`.
+
+Every report ends with what the scan did not look at: the files not read, the settings file used, detectors switched off, patterns and how many files they left out, what git ignores, and how many findings are below the minimum confidence. In JSON this is `summary.complete` and `summary.settings`; in SARIF, the notifications of the run; in Code Quality, issues of severity `info`.
 
 ## The settings file
 
@@ -53,7 +62,7 @@ Presets: `eu` (the 27 member states, the default), `eea` (adds Iceland, Liechten
 
 ## Keeping a deliberate value
 
-Put `ato:ignore` and a reason on the same line or the line before. Without a reason the comment does not apply. The 1.x form `pii-eu:ignore` still works in 2.x and prints a warning; it is deprecated.
+Put `ato:ignore` and a reason on the same line, or in a comment alone on the line before. A comment after code covers only its own line. Without a reason the comment does not apply. The 1.x form `pii-eu:ignore` still works in 2.x and prints a warning; it is deprecated.
 
 ```python
 SAMPLE_IBAN = "RO49AAAA1B31007593840000"  # ato:ignore documented example from the bank's API guide

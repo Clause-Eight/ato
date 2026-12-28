@@ -11,7 +11,7 @@ announced before it breaks anything.
 |---|---|
 | Commands | `ato` with `scan`, `baseline`, `inventory`, `map`, `fix`, `detectors` and `version` keeps its name and meaning. |
 | Flags | Every flag listed by `ato help` keeps its name, its meaning and its default. |
-| Exit codes | `0` nothing found, `1` findings, `2` usage or settings error, `3` the scan is incomplete: some files could not be read, or were not read in full. `ato fix` exits `0` when it changed files or had nothing to do. |
+| Exit codes | `0` nothing found, `1` findings, `2` usage or settings error, `3` the scan is incomplete: something could not be read, or not in full, or nothing was scanned ([ADR 17](adr/0017-say-what-was-not-looked-at.md)). `ato fix` exits `0` when it changed files or had nothing to do and read everything. |
 | Settings file | `.ato.toml` keys keep their names and meaning. An unknown key stays an error. |
 | JSON report | `schemas/findings.schema.json`: fields listed there are never removed, renamed or given a new type. `schema_version` stays `2.x`; `tool.name` is `ato`. |
 | Inventory | `schemas/inventory.schema.json` and the CSV columns, under the same rule. |
@@ -76,6 +76,7 @@ environment variables in 1.x and 2.0; the `PII_EU_` variables above belong to th
 | 2.0 | `2.0`: `tool.name` is `ato`; no field changes | `2.0`: the same | `2.0`: the same |
 | 2.x | `2.1`: optional `possible` on findings, the other identifiers a value is just as valid for; `label` stays the first one's, and text, SARIF messages, annotations and HTML say "Possibly A or B" | `2.0` | `2.0` |
 | 2.x | `2.2`: the kind `file`, for database dumps, photos with a GPS position, documents naming their author, possible scans of identity documents and machine readable zones in a PDF's text ([ADR 13](adr/0013-binary-metadata.md)); the kind `record` for HL7 and FHIR patients, genotype files and biometric templates, and `special_category` on `value` findings of diagnosis and medicine codes ([ADR 14](adr/0014-art9-records.md)); the `sink` value `session-replay`, for session replay set up to record form inputs (SARIF rule `log-sink/session-replay`), with `masked` holding the setting or attribute; `criminal-convictions-and-offences` (GDPR Art. 10) as a `special_category`, on `field` findings with the SARIF rule `special-category/criminal-convictions-and-offences` | `2.1`: the same `special_category` value; stores may have the new types `azurerm_storage_container`, `azurerm_mysql_flexible_server`, `azurerm_redis_cache`, `google_firestore_database`, `google_redis_instance` and `google_spanner_instance` | `2.0`: unchanged; a recipient's `purpose` may be `session replay and heatmaps`; a store's `special_category` and `special-category/criminal-convictions-and-offences` in `categories` are free text |
+| 2.x | `2.3`: `complete` and `settings` in the summary; findings of kind `file` for a value in a file or folder name | `2.2`: optional `coverage` | `2.1`: optional `coverage`, and `test_only` on recipients |
 
 Within a major version each schema version only adds optional fields and new enum values, so a reader written for
 an earlier `2.x` keeps working: it ignores the new fields, a finding of an unknown `kind` can be read like a
@@ -134,6 +135,22 @@ These changes were planned for the next 1.x release and ship in 2.0.0, next to t
   `nl-onderwijsnummer`, `cz-bank-account`, `es-ccc`, `pl-nrb`, `es-cups`, `es-cadastral-reference` and `iccid`;
   off by default `gb-utr`, `gb-upn`, `no-kontonr`, `rf-creditor-reference` and `ch-qr-reference`. Values that were
   not reported before may now be reported.
+
+## Changed in the next 2.x release
+
+- Exit code `3` in more cases, and in more commands: see [ADR 17](adr/0017-say-what-was-not-looked-at.md) and
+  [Configuration](CONFIGURATION.md#exit-codes). `ato baseline` still writes its file, `ato fix` its changes and
+  `ato map --diff` its comparison before exiting `3`. `--allow-partial` keeps the old code, except for files and folders
+  that cannot be opened.
+- An ignore comment after code covers its own line and no longer the next. A comment alone on a line covers the next
+  line, as before.
+- A `[` that is never closed in a pattern is a settings error (exit `2`).
+- More is read, so there may be new findings: UTF-16 text, text with stray NUL bytes, lines longer than 1 MiB, gzip and
+  tar files under any name, `.jar`, `.war` and `.ear` files, folders git ignores and linked folders when given as the
+  path, keys of JSON Lines objects, first rows of CSV files without a header, and values in file and folder names.
+- A path, column or key that holds a value is printed masked.
+- The GitHub Action fails when something was not read, also with `fail-on-findings: "false"`; the new input
+  `allow-partial` turns that off for files not read in full.
 
 ## Deprecation
 

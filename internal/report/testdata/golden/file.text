@@ -6,5 +6,14 @@ docs/offer.docx
   1:1  medium  Person name in document metadata (author)  •••• •••••••
           a person's name in the document's dc:creator
 
-2 findings in 2 files · 7 files scanned · 1 skipped · 1 not read in full
+2 findings in 2 files · 7 files scanned · 1 skipped · 1 unreadable · 1 not read in full
+ato: could not read private (cannot open the folder: permission denied)
 ato: did not read all of docs/offer.docx (a document format ATO does not open; only its author metadata was read)
+ato: settings read from .ato.toml
+ato: detectors switched off: ro-cnp
+ato: national detectors only for RO
+ato: not scanned, excluded by vendor/: 12 files
+ato: not scanned, not matched by include src/**: 1 file
+ato: not scanned, git ignores them: node_modules/, dist/, .env and 1 more (--no-git scans them)
+ato: not shown: 3 findings below high confidence (--min-confidence low shows all)
+ato: allow_partial is set, so files not read in full do not change the exit code

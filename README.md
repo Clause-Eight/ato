@@ -47,7 +47,7 @@ ato baseline             # accept what is there today; later scans report only n
 ato fix --dry-run        # preview replacing real values in test fixtures with made-up ones
 ```
 
-Exit code `0` means nothing was found, `1` means findings. Settings go in `.ato.toml` in the scanned folder.
+Exit code `0` means nothing was found, `1` means findings, `3` means something was not read; the report ends with what the scan did not look at. Settings go in `.ato.toml` in the scanned folder.
 
 ## What it finds
 

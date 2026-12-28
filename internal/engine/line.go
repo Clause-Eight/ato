@@ -21,6 +21,12 @@ type lineContext struct {
 	number   int
 	line     string
 	previous string
+	// offset and columns are the bytes and characters of the line before this piece of it, and ignoreAbove the line
+	// before, whose ignore comment covers every piece. They are unset for a line scanned whole.
+	offset, columns int
+	ignoreAbove     *string
+	// tail is the text after the first piece that a fingerprint of a finding in it has always included.
+	tail string
 	// above are the lines just above, the nearest last, for detectors whose values depend on their record.
 	above    []string
 	segments []segment
@@ -349,15 +355,21 @@ const ignoreMarker = "ato:ignore"
 // legacyIgnoreMarker is the form written before the rename to ATO. It is deprecated and still honoured in 2.x.
 const legacyIgnoreMarker = "pii-eu:ignore"
 
-// applyIgnore honours `ato:ignore <reason>`, or the deprecated `pii-eu:ignore <reason>`, on the same line or the
-// line before. Without a reason the comment does not apply.
+// applyIgnore honours `ato:ignore <reason>`, or the deprecated `pii-eu:ignore <reason>`. A comment covers its own
+// line; one that stands alone on a line covers the next line. Without a reason the comment does not apply.
 func applyIgnore(fs []domain.Finding, ctx lineContext) {
 	if len(fs) == 0 {
 		return
 	}
 	found, legacy, reason := ignoreReason(ctx.line)
 	if !found {
-		found, legacy, reason = ignoreReason(ctx.previous)
+		above := ctx.previous
+		if ctx.ignoreAbove != nil {
+			above = *ctx.ignoreAbove
+		}
+		if standsAlone(above) {
+			found, legacy, reason = ignoreReason(above)
+		}
 	}
 	if !found {
 		return
@@ -380,13 +392,42 @@ func ignoreReason(line string) (found, legacy bool, reason string) {
 	if i < 0 {
 		return false, false, ""
 	}
-	rest := line[i+n:]
+	rest, _ := cutComment(line[i+n:])
+	return true, legacy, strings.TrimSpace(strings.TrimLeft(rest, " :\t-"))
+}
+
+// cutComment splits text at the first mark that closes a comment.
+func cutComment(s string) (comment, after string) {
+	at, size := len(s), 0
 	for _, end := range []string{"*/", "-->", "#}", "%}"} {
-		if j := strings.Index(rest, end); j >= 0 {
-			rest = rest[:j]
+		if j := strings.Index(s, end); j >= 0 && j < at {
+			at, size = j, len(end)
 		}
 	}
-	return true, legacy, strings.TrimSpace(strings.TrimLeft(rest, " :\t-"))
+	return s[:at], s[at+size:]
+}
+
+// commentStart matches the start of a line that is a comment and nothing else.
+var commentStart = regexp.MustCompile(`^\s*(?:#|//|/\*|\*\s|<!--|\{/\*|\{#|\{%|--\s|;|%|'\s|(?i:rem)\s)`)
+
+// codeThenComment matches text that has code before the comment holding the marker, as in `#define A 1 // `.
+var codeThenComment = regexp.MustCompile(`[\w)\]};,"'].*\s(?:#|//|/\*|<!--|--)\s*$`)
+
+// standsAlone reports whether a line holds an ignore comment and no code: only then does it speak for the next line.
+func standsAlone(line string) bool {
+	i, n := markerIndex(line, ignoreMarker), len(ignoreMarker)
+	if i < 0 {
+		i, n = strings.Index(line, legacyIgnoreMarker), len(legacyIgnoreMarker)
+	}
+	if i < 0 {
+		return false
+	}
+	before := line[:i]
+	if strings.TrimSpace(before) != "" && (!commentStart.MatchString(before) || codeThenComment.MatchString(before)) {
+		return false
+	}
+	_, after := cutComment(line[i+n:])
+	return strings.Trim(after, " \t\r}") == ""
 }
 
 // markerIndex finds marker where it starts a word, so that a longer word ending in "ato" does not count.
@@ -687,7 +728,7 @@ func toFindings(ctx lineContext, ms []match) []domain.Finding {
 	if len(ms) == 0 {
 		return nil
 	}
-	shape := lineShape(ctx.line, ms)
+	shape := lineShape(ctx.line+ctx.tail, ms)
 	out := make([]domain.Finding, 0, len(ms))
 	for i, m := range ms {
 		category := domain.DataCategory("")

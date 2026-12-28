@@ -1,0 +1,13 @@
+{{define "unread"}}{{if .Unread}}
+<h2>Not read</h2>
+<p>These files may hold personal data and were not read, or not in full. This report says nothing about them.</p>
+<div class="wrap"><table>
+<tr><th>File</th><th>Reason</th></tr>
+{{range .Unread}}<tr><td class="mono">{{.Path}}</td><td>{{.Reason}}</td></tr>
+{{end}}</table></div>
+{{end}}{{if .Settings}}
+<h2>Settings and what they leave out</h2>
+<ul>
+{{range .Settings}}<li>{{.}}</li>
+{{end}}</ul>
+{{end}}{{end}}

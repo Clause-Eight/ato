@@ -13,8 +13,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "2.2",
-      "description": "2.2 added the kinds file and record, special_category on value findings, the sink session-replay and criminal-convictions-and-offences (GDPR Art. 10) to special_category; 2.1 added possible on findings; 2.0 renamed the tool from pii-eu to ato (tool.name is ato) and changed no field; 1.3 added not_read on skipped and sampled files; 1.2 added the kinds sink, infra and lifecycle, the store object and sink, data_category and column_name on findings, and sampled and columns in the summary; 1.1 added kind and special_category. Older 1.x reports are 2.0 reports without those fields."
+      "const": "2.3",
+      "description": "2.3 added complete and settings to the summary; 2.2 added the kinds file and record, special_category on value findings, the sink session-replay and criminal-convictions-and-offences (GDPR Art. 10) to special_category; 2.1 added possible on findings; 2.0 renamed the tool from pii-eu to ato (tool.name is ato) and changed no field; 1.3 added not_read on skipped and sampled files; 1.2 added the kinds sink, infra and lifecycle, the store object and sink, data_category and column_name on findings, and sampled and columns in the summary; 1.1 added kind and special_category. Older 1.x reports are 2.0 reports without those fields."
     },
     "tool": {
       "type": "object",
@@ -123,6 +123,13 @@
               }
             }
           }
+        },
+        "complete": {
+          "type": "boolean",
+          "description": "False when something that may hold personal data was not read, or when nothing was scanned."
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
         }
       }
     },
@@ -257,11 +264,21 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["detector", "label", "country"],
+              "required": [
+                "detector",
+                "label",
+                "country"
+              ],
               "properties": {
-                "detector": {"type": "string"},
-                "label": {"type": "string"},
-                "country": {"type": "string"}
+                "detector": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                }
               }
             }
           },
@@ -331,6 +348,82 @@
         "not_read": {
           "type": "boolean",
           "description": "The file may hold personal data and was not read in full; it makes the scan exit 3 unless allow_partial is set."
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "description": "The settings, patterns and git rules that made the scan look at less or report less.",
+      "additionalProperties": false,
+      "required": [
+        "min_confidence",
+        "findings_below_min_confidence"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The settings file used."
+        },
+        "detectors_off": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Detectors that are on by default and switched off."
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The only countries whose national detectors ran."
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files_not_included": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Files no include pattern matched."
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files_excluded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "git_ignored": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The first files and folders that git ignores and the scan left out."
+        },
+        "git_ignored_more": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many more git ignores."
+        },
+        "allow_partial": {
+          "type": "boolean"
+        },
+        "min_confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "findings_below_min_confidence": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

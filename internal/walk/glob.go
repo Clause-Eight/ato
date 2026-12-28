@@ -18,6 +18,10 @@ func compileGlob(pattern string) (glob, error) {
 	if p == "" {
 		return glob{}, fmt.Errorf("%w: empty pattern", ErrBadGlob)
 	}
+	if i := strings.LastIndexByte(p, '['); i >= 0 && !strings.Contains(p[i:], "]") {
+		// Brackets are plain characters, as in app/[id]/page.tsx. One that never closes is a mistake.
+		return glob{}, fmt.Errorf("%w %q: the [ is never closed", ErrBadGlob, pattern)
+	}
 	if strings.HasSuffix(p, "/") {
 		p += "**"
 	}

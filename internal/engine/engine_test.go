@@ -152,8 +152,11 @@ func TestScanFolderSkipsBinaryAndBigFiles(t *testing.T) {
 func TestVeryLongLinesDoNotFail(t *testing.T) {
 	line := strings.Repeat("a", 3<<20) + " 1234567\n" + "1234567\n"
 	fs := scan(t, "a.txt", line)
-	if len(fs) != 1 || fs[0].Location.Line != 2 {
+	if len(fs) != 2 || fs[0].Location.Line != 1 || fs[0].Location.Column != 3<<20+2 || fs[1].Location.Line != 2 {
 		t.Fatalf("got %+v", fs)
+	}
+	if s := fs[0].Span; line[s.Start:s.End] != "1234567" {
+		t.Fatalf("the span is not the value's place in the line: %+v", s)
 	}
 }
 

@@ -6,6 +6,7 @@ package schema
 import (
 	"bytes"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -36,10 +37,42 @@ func Formats() []string {
 // Candidate reports whether a file may hold a schema, from its extension alone.
 func Candidate(p string) bool {
 	switch strings.ToLower(path.Ext(p)) {
-	case ".sql", ".py", ".rb", ".go", ".java", ".kt", ".ts", ".js", ".mjs", ".cjs", ".php", ".prisma", ".proto", ".json", ".yaml", ".yml":
+	case ".sql", ".py", ".rb", ".go", ".java", ".kt", ".ts", ".js", ".mjs", ".cjs", ".php", ".prisma", ".proto", ".json", ".yaml", ".yml", ".xml":
 		return true
 	}
 	return false
+}
+
+// unread are model formats ATO recognises and has no reader for.
+var unread = []struct {
+	format string
+	is     func(name string, data []byte) bool
+}{
+	{"a SQLModel model", func(name string, data []byte) bool {
+		return hasExt(name, ".py") && contains(data, "sqlmodel") && sqlModel.Match(data)
+	}},
+	{"a Doctrine XML mapping", func(name string, data []byte) bool {
+		return hasExt(name, ".orm.xml") || hasExt(name, ".xml") && contains(data, "<doctrine-mapping")
+	}},
+	{"a Frappe DocType", func(name string, data []byte) bool {
+		return hasExt(name, ".json") && docType.Match(data)
+	}},
+}
+
+var (
+	sqlModel = regexp.MustCompile(`(?m)^\s*class\s+\w+\(.*\btable\s*=\s*True`)
+	docType  = regexp.MustCompile(`"doctype"\s*:\s*"DocType"`)
+)
+
+// Unread names the format of a model that ATO recognises and cannot read, or "".
+func Unread(p string, data []byte) string {
+	name := strings.ToLower(path.Base(p))
+	for _, u := range unread {
+		if u.is(name, data) {
+			return u.format
+		}
+	}
+	return ""
 }
 
 // Fields returns the fields declared in a file, with p set as their path. A file can match several readers.

@@ -170,7 +170,7 @@ func TestReportsMatchThePublishedSchemas(t *testing.T) {
 	validate(t, schema, schema, doc, "report")
 
 	buf.Reset()
-	inv := Inventory{Tool: "ato", Version: "test", Files: 1, Entries: []domain.InventoryEntry{{
+	inv := Inventory{Tool: "ato", Version: "test", Summary: domain.Summary{FilesScanned: 1}, Entries: []domain.InventoryEntry{{
 		Field:          domain.Field{Name: "diagnosis", Container: "patients", Format: "sql", Location: domain.Location{Path: "db/001.sql", Line: 4, Column: 3}},
 		Classification: domain.Classification{Category: domain.CategorySpecial, Special: domain.SpecialHealth, Matched: "diagnosis"},
 	}, {
