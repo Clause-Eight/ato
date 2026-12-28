@@ -7,7 +7,7 @@ pii-eu is called ATO since 2.0.0; see [ADR 12](0012-rename-to-ato.md).
 ## Context
 
 pii-eu started as a scanner inside Clause Eight. Its inventory, data map and erasure checks are useful to DPOs
-and security teams who do not buy a compliance scanner. docs/PRODUCT.md describes the buyers and packaging.
+and security teams who do not buy a compliance scanner.
 
 ## Decision
 
