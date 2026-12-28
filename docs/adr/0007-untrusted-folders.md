@@ -26,6 +26,9 @@ Every git call goes through one helper, `gitCommand` in `internal/walk/walk.go`,
   `credential.helper`, and `protocol.allow=never`;
 - sets `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` (no index writes), and clears `GIT_EXTERNAL_DIFF` and
   `GIT_PAGER`;
+- sets `GIT_NO_LAZY_FETCH=1` and `GIT_ALLOW_PROTOCOL=none` (added on 2026-12-28), because a repository can
+  allow a single protocol for itself, which wins over `protocol.allow`, and have git run its remote to fetch a
+  missing object;
 - uses only commands that do not run content filters or text conversion: `rev-parse`, `ls-files`,
   `diff --cached --name-only --no-ext-diff --no-textconv`, and `cat-file blob` for staged content in place of
   `show`.
@@ -33,8 +36,8 @@ Every git call goes through one helper, `gitCommand` in `internal/walk/walk.go`,
 The user's own global and system configuration still apply, so a global excludes file keeps working: those are
 trusted, the scanned repository is not.
 
-A test builds a repository whose `core.fsmonitor` would create a file, lists and reads it, and fails if the
-file appears.
+Two tests build repositories that would create a file, one through `core.fsmonitor` and one through the remote
+of a partial clone, list and read them, and fail if the file appears.
 
 ## Consequences
 

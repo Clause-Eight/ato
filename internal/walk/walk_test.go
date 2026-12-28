@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -161,6 +162,57 @@ func TestUntrustedRepositoryConfigRunsNothing(t *testing.T) {
 	}
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("git ran the command from the scanned folder's core.fsmonitor")
+	}
+}
+
+// TestMissingObjectsAreNotFetched: a repository can call itself a partial clone, whose missing objects git
+// fetches when it needs them, with a remote that is a command. A setting for one protocol in the
+// repository's config wins over protocol.allow on the command line, so the environment has to stop it (ADR 0007).
+func TestMissingObjectsAreNotFetched(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("the probe command is a POSIX shell command")
+	}
+	dir := tree(t, "a.txt")
+	marker := filepath.Join(t.TempDir(), "ran")
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q")
+	git("add", "a.txt")
+	blob := git("rev-parse", ":a.txt")
+	for name, value := range map[string]string{
+		"core.repositoryformatversion": "1",
+		"extensions.partialClone":      "origin",
+		"remote.origin.promisor":       "true",
+		"remote.origin.url":            "ext::touch " + marker,
+		"protocol.ext.allow":           "always",
+	} {
+		git("config", name, value)
+	}
+	if err := os.Remove(filepath.Join(dir, ".git", "objects", blob[:2], blob[2:])); err != nil {
+		t.Fatal(err)
+	}
+	fs, _, err := Files(dir, Options{Staged: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fs) != 1 {
+		t.Fatalf("got %v", rels(fs))
+	}
+	if r, err := Open(fs[0]); err == nil {
+		r.Close()
+		t.Error("a staged file whose content is missing was read")
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("git ran the command from the scanned folder's remote")
 	}
 }
 

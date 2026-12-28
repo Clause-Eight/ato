@@ -184,7 +184,11 @@ var untrusted = []string{
 // and without writing the index.
 func gitCommand(root string, args ...string) *exec.Cmd {
 	cmd := exec.Command("git", append(append(append([]string{}, untrusted...), "-C", root), args...)...)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0", "GIT_EXTERNAL_DIFF=", "GIT_PAGER=cat")
+	// A repository can allow one protocol for itself, which wins over protocol.allow above, and call itself a
+	// partial clone, so that git runs its remote to get a missing object. Only the environment stops both:
+	// git before 2.45 does not know GIT_NO_LAZY_FETCH, and "none" is no protocol.
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0", "GIT_EXTERNAL_DIFF=", "GIT_PAGER=cat",
+		"GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=none")
 	return cmd
 }
 
