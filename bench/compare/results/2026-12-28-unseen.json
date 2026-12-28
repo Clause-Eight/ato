@@ -1,0 +1,2298 @@
+{
+ "date": "2026-12-28",
+ "versions": {
+  "ato": "ato dev (850c5b8)",
+  "presidio-analyzer": "2.2.366",
+  "spacy": "3.8.18",
+  "scrubadub": "2.0.1"
+ },
+ "synthetic": {
+  "101": {
+   "ato": {
+    "caught": 5339,
+    "values": 10107,
+    "recall": 0.5282477490847928,
+    "alarm_lines": 4,
+    "alarm_values": 4,
+    "clean_lines": 19893,
+    "precision_lines": 0.9992513569155905,
+    "precision_values": 0.999251497005988,
+    "alarm_types": [
+     [
+      "ro-cnp",
+      2
+     ],
+     [
+      "card",
+      1
+     ],
+     [
+      "bg-lnch",
+      1
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 0.0,
+     "apns-token": 0.0,
+     "at-social-insurance": 0.75,
+     "at-tax-number": 0.857,
+     "atc-code": 0.5,
+     "be-id-card": 0.436,
+     "be-national-register": 1.0,
+     "bg-egn": 1.0,
+     "bg-id-card": 0.539,
+     "bg-lnch": 0.48,
+     "birth-date": 0.0,
+     "card": 1.0,
+     "card-expiry": 0.023,
+     "card-security-code": 0.026,
+     "ch-ahv": 0.0,
+     "ch-qr-reference": 0.0,
+     "crypto-wallet": 0.0,
+     "cy-id-card": 0.459,
+     "cy-tic": 0.5,
+     "cz-bank-account": 0.485,
+     "cz-birth-number": 1.0,
+     "de-id-card": 0.565,
+     "de-kvnr": 0.567,
+     "de-pension": 1.0,
+     "de-stnr": 0.405,
+     "de-tax-id": 1.0,
+     "dk-cpr": 0.07,
+     "driving-licence": 0.265,
+     "ee-isikukood": 1.0,
+     "ehic": 0.016,
+     "email": 0.495,
+     "es-cadastral-reference": 0.484,
+     "es-ccc": 0.627,
+     "es-cups": 1.0,
+     "es-dni": 1.0,
+     "es-nie": 1.0,
+     "es-nss": 0.822,
+     "eu-phone": 0.914,
+     "eu-vat": 0.57,
+     "fcm-token": 0.0,
+     "fi-hetu": 1.0,
+     "fi-veronumero": 0.5,
+     "fr-id-card": 0.506,
+     "fr-nir": 1.0,
+     "fr-spi": 0.714,
+     "ga-client-id": 1.0,
+     "gb-nhs": 0.0,
+     "gb-nino": 0.0,
+     "gb-upn": 0.0,
+     "gb-utr": 0.021,
+     "gps-coordinates": 0.0,
+     "gr-afm": 0.511,
+     "gr-amka": 0.615,
+     "gr-id-card": 0.468,
+     "hashed-contact": 0.45,
+     "hr-mbo": 0.554,
+     "hr-oib": 0.562,
+     "hu-id-card": 0.495,
+     "hu-personal-id": 0.554,
+     "hu-taj": 0.458,
+     "hu-tax-id": 0.473,
+     "iban": 1.0,
+     "iccid": 0.541,
+     "icd10": 0.477,
+     "icd11": 0.542,
+     "ie-eircode": 0.857,
+     "ie-ppsn": 0.516,
+     "imei": 0.747,
+     "imsi": 0.01,
+     "ip-address": 0.0,
+     "is-kennitala": 0.099,
+     "it-aic": 0.272,
+     "it-fiscal-code": 1.0,
+     "jwt-personal": 1.0,
+     "li-peid": 0.019,
+     "licence-plate": 0.0,
+     "linkedin-profile": 1.0,
+     "lt-asmens-kodas": 1.0,
+     "lu-national-id": 1.0,
+     "lv-personal-code": 0.851,
+     "lv-personal-code-new": 0.425,
+     "mac-address": 0.0,
+     "meta-pixel-cookie": 1.0,
+     "mrz": 1.0,
+     "mt-id-card": 0.413,
+     "nl-bsn": 0.701,
+     "nl-id-card": 0.554,
+     "nl-onderwijsnummer": 0.531,
+     "no-fnr": 0.037,
+     "no-kontonr": 0.051,
+     "passport": 0.505,
+     "person-name": 0.0,
+     "pl-id-card": 0.512,
+     "pl-nip": 0.863,
+     "pl-nrb": 0.788,
+     "pl-pesel": 1.0,
+     "pl-regon": 0.61,
+     "postcode": 0.0,
+     "pt-citizen-card": 1.0,
+     "pt-nif": 0.512,
+     "pt-niss": 0.547,
+     "rf-creditor-reference": 0.0,
+     "ro-cei": 0.495,
+     "ro-cnp": 1.0,
+     "ro-id-card": 0.468,
+     "se-personnummer": 0.797,
+     "si-emso": 1.0,
+     "si-tax-number": 0.571,
+     "social-profile": 0.0,
+     "street-address": 0.0,
+     "what3words": 1.0
+    },
+    "seconds": 1.15
+   },
+   "presidio": {
+    "caught": 2726,
+    "values": 10107,
+    "recall": 0.26971405956267935,
+    "alarm_lines": 3253,
+    "alarm_values": 3878,
+    "clean_lines": 19893,
+    "precision_lines": 0.4559290851312929,
+    "precision_values": 0.4292022372681778,
+    "alarm_types": [
+     [
+      "DE_TAX_NUMBER",
+      2118
+     ],
+     [
+      "SE_ORGANISATIONSNUMMER",
+      847
+     ],
+     [
+      "PL_PESEL",
+      391
+     ],
+     [
+      "UK_NHS",
+      192
+     ],
+     [
+      "CREDIT_CARD",
+      185
+     ],
+     [
+      "SE_PERSONNUMMER",
+      84
+     ],
+     [
+      "DE_LANR",
+      27
+     ],
+     [
+      "IT_VAT_CODE",
+      16
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 1.0,
+     "apns-token": 0.056,
+     "at-social-insurance": 0.065,
+     "at-tax-number": 0.011,
+     "atc-code": 0.0,
+     "be-id-card": 0.096,
+     "be-national-register": 0.127,
+     "bg-egn": 0.23,
+     "bg-id-card": 0.135,
+     "bg-lnch": 0.167,
+     "birth-date": 0.0,
+     "card": 0.901,
+     "card-expiry": 0.0,
+     "card-security-code": 0.0,
+     "ch-ahv": 0.033,
+     "ch-qr-reference": 0.191,
+     "crypto-wallet": 0.732,
+     "cy-id-card": 0.0,
+     "cy-tic": 0.021,
+     "cz-bank-account": 0.082,
+     "cz-birth-number": 0.0,
+     "de-id-card": 0.0,
+     "de-kvnr": 1.0,
+     "de-pension": 0.511,
+     "de-stnr": 0.253,
+     "de-tax-id": 0.683,
+     "dk-cpr": 0.151,
+     "driving-licence": 0.276,
+     "ee-isikukood": 0.392,
+     "ehic": 0.238,
+     "email": 1.0,
+     "es-cadastral-reference": 0.032,
+     "es-ccc": 0.229,
+     "es-cups": 0.188,
+     "es-dni": 0.82,
+     "es-nie": 0.742,
+     "es-nss": 0.037,
+     "eu-phone": 0.514,
+     "eu-vat": 0.558,
+     "fcm-token": 0.0,
+     "fi-hetu": 1.0,
+     "fi-veronumero": 0.077,
+     "fr-id-card": 0.034,
+     "fr-nir": 0.054,
+     "fr-spi": 0.25,
+     "ga-client-id": 0.241,
+     "gb-nhs": 1.0,
+     "gb-nino": 1.0,
+     "gb-upn": 0.12,
+     "gb-utr": 0.138,
+     "gps-coordinates": 0.0,
+     "gr-afm": 0.117,
+     "gr-amka": 1.0,
+     "gr-id-card": 0.0,
+     "hashed-contact": 0.025,
+     "hr-mbo": 0.054,
+     "hr-oib": 0.809,
+     "hu-id-card": 0.0,
+     "hu-personal-id": 0.37,
+     "hu-taj": 0.167,
+     "hu-tax-id": 1.0,
+     "iban": 1.0,
+     "iccid": 0.245,
+     "icd10": 0.0,
+     "icd11": 0.0,
+     "ie-eircode": 0.0,
+     "ie-ppsn": 0.022,
+     "imei": 0.158,
+     "imsi": 0.208,
+     "ip-address": 1.0,
+     "is-kennitala": 0.176,
+     "it-aic": 0.109,
+     "it-fiscal-code": 0.615,
+     "jwt-personal": 0.0,
+     "li-peid": 0.165,
+     "licence-plate": 0.031,
+     "linkedin-profile": 0.0,
+     "lt-asmens-kodas": 0.367,
+     "lu-national-id": 0.124,
+     "lv-personal-code": 0.108,
+     "lv-personal-code-new": 0.219,
+     "mac-address": 1.0,
+     "meta-pixel-cookie": 0.844,
+     "mrz": 0.226,
+     "mt-id-card": 0.011,
+     "nl-bsn": 0.046,
+     "nl-id-card": 0.0,
+     "nl-onderwijsnummer": 0.061,
+     "no-fnr": 0.22,
+     "no-kontonr": 0.163,
+     "passport": 0.051,
+     "person-name": 0.0,
+     "pl-id-card": 0.113,
+     "pl-nip": 0.062,
+     "pl-nrb": 0.121,
+     "pl-pesel": 1.0,
+     "pl-regon": 0.143,
+     "postcode": 0.0,
+     "pt-citizen-card": 0.0,
+     "pt-nif": 0.083,
+     "pt-niss": 0.263,
+     "rf-creditor-reference": 0.048,
+     "ro-cei": 0.033,
+     "ro-cnp": 0.35,
+     "ro-id-card": 0.0,
+     "se-personnummer": 1.0,
+     "si-emso": 0.617,
+     "si-tax-number": 0.0,
+     "social-profile": 0.202,
+     "street-address": 0.0,
+     "what3words": 0.0
+    },
+    "seconds": 56.74
+   },
+   "scrubadub": {
+    "caught": 995,
+    "values": 10107,
+    "recall": 0.09844662115365588,
+    "alarm_lines": 823,
+    "alarm_values": 823,
+    "clean_lines": 19893,
+    "precision_lines": 0.5473047304730473,
+    "precision_values": 0.5473047304730473,
+    "alarm_types": [
+     [
+      "phone",
+      770
+     ],
+     [
+      "credit_card",
+      53
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 0.0,
+     "apns-token": 0.0,
+     "at-social-insurance": 0.413,
+     "at-tax-number": 0.0,
+     "atc-code": 0.0,
+     "be-id-card": 0.0,
+     "be-national-register": 0.0,
+     "bg-egn": 0.391,
+     "bg-id-card": 0.0,
+     "bg-lnch": 0.382,
+     "birth-date": 0.0,
+     "card": 0.0,
+     "card-expiry": 0.0,
+     "card-security-code": 0.0,
+     "ch-ahv": 0.0,
+     "ch-qr-reference": 0.0,
+     "crypto-wallet": 0.0,
+     "cy-id-card": 0.0,
+     "cy-tic": 0.0,
+     "cz-bank-account": 0.258,
+     "cz-birth-number": 0.287,
+     "de-id-card": 0.0,
+     "de-kvnr": 0.0,
+     "de-pension": 0.0,
+     "de-stnr": 0.152,
+     "de-tax-id": 0.019,
+     "dk-cpr": 0.105,
+     "driving-licence": 0.041,
+     "ee-isikukood": 0.0,
+     "ehic": 0.222,
+     "email": 1.0,
+     "es-cadastral-reference": 0.0,
+     "es-ccc": 0.301,
+     "es-cups": 0.0,
+     "es-dni": 0.0,
+     "es-nie": 0.0,
+     "es-nss": 0.075,
+     "eu-phone": 0.724,
+     "eu-vat": 0.0,
+     "fcm-token": 0.0,
+     "fi-hetu": 0.021,
+     "fi-veronumero": 0.013,
+     "fr-id-card": 0.0,
+     "fr-nir": 0.0,
+     "fr-spi": 0.0,
+     "ga-client-id": 0.057,
+     "gb-nhs": 0.495,
+     "gb-nino": 0.0,
+     "gb-upn": 0.0,
+     "gb-utr": 0.394,
+     "gps-coordinates": 0.013,
+     "gr-afm": 0.011,
+     "gr-amka": 0.218,
+     "gr-id-card": 0.0,
+     "hashed-contact": 0.0,
+     "hr-mbo": 0.0,
+     "hr-oib": 0.011,
+     "hu-id-card": 0.0,
+     "hu-personal-id": 0.196,
+     "hu-taj": 0.0,
+     "hu-tax-id": 0.667,
+     "iban": 0.052,
+     "iccid": 0.0,
+     "icd10": 0.0,
+     "icd11": 0.0,
+     "ie-eircode": 0.0,
+     "ie-ppsn": 0.0,
+     "imei": 0.021,
+     "imsi": 0.0,
+     "ip-address": 0.115,
+     "is-kennitala": 0.165,
+     "it-aic": 0.0,
+     "it-fiscal-code": 0.0,
+     "jwt-personal": 0.0,
+     "li-peid": 0.039,
+     "licence-plate": 0.0,
+     "linkedin-profile": 0.826,
+     "lt-asmens-kodas": 0.0,
+     "lu-national-id": 0.0,
+     "lv-personal-code": 0.257,
+     "lv-personal-code-new": 0.0,
+     "mac-address": 0.0,
+     "meta-pixel-cookie": 0.0,
+     "mrz": 0.012,
+     "mt-id-card": 0.0,
+     "nl-bsn": 0.0,
+     "nl-id-card": 0.0,
+     "nl-onderwijsnummer": 0.0,
+     "no-fnr": 0.146,
+     "no-kontonr": 0.48,
+     "passport": 0.0,
+     "person-name": 0.0,
+     "pl-id-card": 0.0,
+     "pl-nip": 0.338,
+     "pl-nrb": 0.0,
+     "pl-pesel": 0.01,
+     "pl-regon": 0.0,
+     "postcode": 0.0,
+     "pt-citizen-card": 0.0,
+     "pt-nif": 0.0,
+     "pt-niss": 0.389,
+     "rf-creditor-reference": 0.0,
+     "ro-cei": 0.0,
+     "ro-cnp": 0.0,
+     "ro-id-card": 0.0,
+     "se-personnummer": 0.257,
+     "si-emso": 0.0,
+     "si-tax-number": 0.0,
+     "social-profile": 0.697,
+     "street-address": 0.0,
+     "what3words": 0.5
+    },
+    "seconds": 1.17
+   }
+  },
+  "102": {
+   "ato": {
+    "caught": 5267,
+    "values": 9959,
+    "recall": 0.5288683602771362,
+    "alarm_lines": 5,
+    "alarm_values": 5,
+    "clean_lines": 20041,
+    "precision_lines": 0.999051593323217,
+    "precision_values": 0.999051593323217,
+    "alarm_types": [
+     [
+      "card",
+      1
+     ],
+     [
+      "eu-phone",
+      1
+     ],
+     [
+      "lv-personal-code-new",
+      1
+     ],
+     [
+      "ro-cnp",
+      1
+     ],
+     [
+      "hu-taj",
+      1
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 0.0,
+     "apns-token": 0.0,
+     "at-social-insurance": 0.8,
+     "at-tax-number": 0.778,
+     "atc-code": 0.583,
+     "be-id-card": 0.511,
+     "be-national-register": 1.0,
+     "bg-egn": 1.0,
+     "bg-id-card": 0.489,
+     "bg-lnch": 0.547,
+     "birth-date": 0.0,
+     "card": 1.0,
+     "card-expiry": 0.041,
+     "card-security-code": 0.054,
+     "ch-ahv": 0.0,
+     "ch-qr-reference": 0.0,
+     "crypto-wallet": 0.0,
+     "cy-id-card": 0.605,
+     "cy-tic": 0.618,
+     "cz-bank-account": 0.417,
+     "cz-birth-number": 1.0,
+     "de-id-card": 0.625,
+     "de-kvnr": 0.472,
+     "de-pension": 1.0,
+     "de-stnr": 0.443,
+     "de-tax-id": 1.0,
+     "dk-cpr": 0.105,
+     "driving-licence": 0.22,
+     "ee-isikukood": 1.0,
+     "ehic": 0.0,
+     "email": 0.563,
+     "es-cadastral-reference": 0.53,
+     "es-ccc": 0.557,
+     "es-cups": 1.0,
+     "es-dni": 1.0,
+     "es-nie": 1.0,
+     "es-nss": 0.764,
+     "eu-phone": 0.854,
+     "eu-vat": 0.478,
+     "fcm-token": 0.0,
+     "fi-hetu": 1.0,
+     "fi-veronumero": 0.57,
+     "fr-id-card": 0.436,
+     "fr-nir": 1.0,
+     "fr-spi": 0.795,
+     "ga-client-id": 1.0,
+     "gb-nhs": 0.011,
+     "gb-nino": 0.0,
+     "gb-upn": 0.0,
+     "gb-utr": 0.01,
+     "gps-coordinates": 0.0,
+     "gr-afm": 0.52,
+     "gr-amka": 0.523,
+     "gr-id-card": 0.444,
+     "hashed-contact": 0.586,
+     "hr-mbo": 0.512,
+     "hr-oib": 0.527,
+     "hu-id-card": 0.479,
+     "hu-personal-id": 0.663,
+     "hu-taj": 0.506,
+     "hu-tax-id": 0.466,
+     "iban": 1.0,
+     "iccid": 0.511,
+     "icd10": 0.539,
+     "icd11": 0.545,
+     "ie-eircode": 0.925,
+     "ie-ppsn": 0.517,
+     "imei": 0.83,
+     "imsi": 0.0,
+     "ip-address": 0.0,
+     "is-kennitala": 0.024,
+     "it-aic": 0.258,
+     "it-fiscal-code": 1.0,
+     "jwt-personal": 1.0,
+     "li-peid": 0.014,
+     "licence-plate": 0.0,
+     "linkedin-profile": 1.0,
+     "lt-asmens-kodas": 1.0,
+     "lu-national-id": 1.0,
+     "lv-personal-code": 0.882,
+     "lv-personal-code-new": 0.551,
+     "mac-address": 0.0,
+     "meta-pixel-cookie": 1.0,
+     "mrz": 1.0,
+     "mt-id-card": 0.558,
+     "nl-bsn": 0.656,
+     "nl-id-card": 0.56,
+     "nl-onderwijsnummer": 0.456,
+     "no-fnr": 0.046,
+     "no-kontonr": 0.0,
+     "passport": 0.551,
+     "person-name": 0.0,
+     "pl-id-card": 0.538,
+     "pl-nip": 0.762,
+     "pl-nrb": 0.702,
+     "pl-pesel": 1.0,
+     "pl-regon": 0.575,
+     "postcode": 0.024,
+     "pt-citizen-card": 1.0,
+     "pt-nif": 0.57,
+     "pt-niss": 0.529,
+     "rf-creditor-reference": 0.012,
+     "ro-cei": 0.578,
+     "ro-cnp": 1.0,
+     "ro-id-card": 0.57,
+     "se-personnummer": 0.774,
+     "si-emso": 1.0,
+     "si-tax-number": 0.426,
+     "social-profile": 0.0,
+     "street-address": 0.0,
+     "what3words": 1.0
+    },
+    "seconds": 1.03
+   },
+   "presidio": {
+    "caught": 2720,
+    "values": 9959,
+    "recall": 0.2731197911436891,
+    "alarm_lines": 3333,
+    "alarm_values": 4039,
+    "clean_lines": 20041,
+    "precision_lines": 0.44936395175945815,
+    "precision_values": 0.42076581098522875,
+    "alarm_types": [
+     [
+      "DE_TAX_NUMBER",
+      2251
+     ],
+     [
+      "SE_ORGANISATIONSNUMMER",
+      833
+     ],
+     [
+      "PL_PESEL",
+      422
+     ],
+     [
+      "CREDIT_CARD",
+      203
+     ],
+     [
+      "UK_NHS",
+      178
+     ],
+     [
+      "SE_PERSONNUMMER",
+      77
+     ],
+     [
+      "IT_VAT_CODE",
+      27
+     ],
+     [
+      "DE_LANR",
+      24
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 1.0,
+     "apns-token": 0.057,
+     "at-social-insurance": 0.078,
+     "at-tax-number": 0.033,
+     "atc-code": 0.0,
+     "be-id-card": 0.128,
+     "be-national-register": 0.13,
+     "bg-egn": 0.202,
+     "bg-id-card": 0.091,
+     "bg-lnch": 0.16,
+     "birth-date": 0.0,
+     "card": 0.896,
+     "card-expiry": 0.0,
+     "card-security-code": 0.0,
+     "ch-ahv": 0.089,
+     "ch-qr-reference": 0.158,
+     "crypto-wallet": 0.77,
+     "cy-id-card": 0.0,
+     "cy-tic": 0.022,
+     "cz-bank-account": 0.214,
+     "cz-birth-number": 0.0,
+     "de-id-card": 0.0,
+     "de-kvnr": 1.0,
+     "de-pension": 0.523,
+     "de-stnr": 0.304,
+     "de-tax-id": 0.747,
+     "dk-cpr": 0.137,
+     "driving-licence": 0.22,
+     "ee-isikukood": 0.36,
+     "ehic": 0.167,
+     "email": 1.0,
+     "es-cadastral-reference": 0.03,
+     "es-ccc": 0.239,
+     "es-cups": 0.375,
+     "es-dni": 0.73,
+     "es-nie": 0.818,
+     "es-nss": 0.034,
+     "eu-phone": 0.463,
+     "eu-vat": 0.522,
+     "fcm-token": 0.0,
+     "fi-hetu": 1.0,
+     "fi-veronumero": 0.089,
+     "fr-id-card": 0.053,
+     "fr-nir": 0.071,
+     "fr-spi": 0.261,
+     "ga-client-id": 0.349,
+     "gb-nhs": 1.0,
+     "gb-nino": 1.0,
+     "gb-upn": 0.128,
+     "gb-utr": 0.104,
+     "gps-coordinates": 0.0,
+     "gr-afm": 0.088,
+     "gr-amka": 1.0,
+     "gr-id-card": 0.0,
+     "hashed-contact": 0.071,
+     "hr-mbo": 0.095,
+     "hr-oib": 0.784,
+     "hu-id-card": 0.0,
+     "hu-personal-id": 0.435,
+     "hu-taj": 0.076,
+     "hu-tax-id": 1.0,
+     "iban": 1.0,
+     "iccid": 0.152,
+     "icd10": 0.0,
+     "icd11": 0.0,
+     "ie-eircode": 0.0,
+     "ie-ppsn": 0.011,
+     "imei": 0.159,
+     "imsi": 0.226,
+     "ip-address": 1.0,
+     "is-kennitala": 0.082,
+     "it-aic": 0.054,
+     "it-fiscal-code": 0.451,
+     "jwt-personal": 0.0,
+     "li-peid": 0.068,
+     "licence-plate": 0.024,
+     "linkedin-profile": 0.0,
+     "lt-asmens-kodas": 0.43,
+     "lu-national-id": 0.135,
+     "lv-personal-code": 0.059,
+     "lv-personal-code-new": 0.213,
+     "mac-address": 1.0,
+     "meta-pixel-cookie": 0.771,
+     "mrz": 0.151,
+     "mt-id-card": 0.032,
+     "nl-bsn": 0.094,
+     "nl-id-card": 0.0,
+     "nl-onderwijsnummer": 0.133,
+     "no-fnr": 0.218,
+     "no-kontonr": 0.074,
+     "passport": 0.02,
+     "person-name": 0.0,
+     "pl-id-card": 0.088,
+     "pl-nip": 0.119,
+     "pl-nrb": 0.138,
+     "pl-pesel": 1.0,
+     "pl-regon": 0.138,
+     "postcode": 0.0,
+     "pt-citizen-card": 0.0,
+     "pt-nif": 0.08,
+     "pt-niss": 0.184,
+     "rf-creditor-reference": 0.073,
+     "ro-cei": 0.069,
+     "ro-cnp": 0.474,
+     "ro-id-card": 0.0,
+     "se-personnummer": 1.0,
+     "si-emso": 0.581,
+     "si-tax-number": 0.0,
+     "social-profile": 0.273,
+     "street-address": 0.0,
+     "what3words": 0.0
+    },
+    "seconds": 43.13
+   },
+   "scrubadub": {
+    "caught": 945,
+    "values": 9959,
+    "recall": 0.09488904508484787,
+    "alarm_lines": 784,
+    "alarm_values": 784,
+    "clean_lines": 20041,
+    "precision_lines": 0.5465587044534413,
+    "precision_values": 0.5465587044534413,
+    "alarm_types": [
+     [
+      "phone",
+      722
+     ],
+     [
+      "credit_card",
+      62
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 0.0,
+     "apns-token": 0.0,
+     "at-social-insurance": 0.467,
+     "at-tax-number": 0.0,
+     "atc-code": 0.0,
+     "be-id-card": 0.0,
+     "be-national-register": 0.022,
+     "bg-egn": 0.393,
+     "bg-id-card": 0.0,
+     "bg-lnch": 0.347,
+     "birth-date": 0.0,
+     "card": 0.0,
+     "card-expiry": 0.0,
+     "card-security-code": 0.0,
+     "ch-ahv": 0.0,
+     "ch-qr-reference": 0.0,
+     "crypto-wallet": 0.0,
+     "cy-id-card": 0.0,
+     "cy-tic": 0.0,
+     "cz-bank-account": 0.262,
+     "cz-birth-number": 0.316,
+     "de-id-card": 0.0,
+     "de-kvnr": 0.0,
+     "de-pension": 0.0,
+     "de-stnr": 0.089,
+     "de-tax-id": 0.051,
+     "dk-cpr": 0.116,
+     "driving-licence": 0.066,
+     "ee-isikukood": 0.0,
+     "ehic": 0.256,
+     "email": 1.0,
+     "es-cadastral-reference": 0.0,
+     "es-ccc": 0.273,
+     "es-cups": 0.0,
+     "es-dni": 0.0,
+     "es-nie": 0.0,
+     "es-nss": 0.135,
+     "eu-phone": 0.634,
+     "eu-vat": 0.0,
+     "fcm-token": 0.0,
+     "fi-hetu": 0.037,
+     "fi-veronumero": 0.0,
+     "fr-id-card": 0.0,
+     "fr-nir": 0.0,
+     "fr-spi": 0.0,
+     "ga-client-id": 0.012,
+     "gb-nhs": 0.495,
+     "gb-nino": 0.0,
+     "gb-upn": 0.0,
+     "gb-utr": 0.438,
+     "gps-coordinates": 0.0,
+     "gr-afm": 0.0,
+     "gr-amka": 0.221,
+     "gr-id-card": 0.0,
+     "hashed-contact": 0.0,
+     "hr-mbo": 0.0,
+     "hr-oib": 0.027,
+     "hu-id-card": 0.0,
+     "hu-personal-id": 0.196,
+     "hu-taj": 0.0,
+     "hu-tax-id": 0.625,
+     "iban": 0.011,
+     "iccid": 0.0,
+     "icd10": 0.0,
+     "icd11": 0.0,
+     "ie-eircode": 0.0,
+     "ie-ppsn": 0.0,
+     "imei": 0.011,
+     "imsi": 0.0,
+     "ip-address": 0.093,
+     "is-kennitala": 0.2,
+     "it-aic": 0.0,
+     "it-fiscal-code": 0.0,
+     "jwt-personal": 0.0,
+     "li-peid": 0.0,
+     "licence-plate": 0.0,
+     "linkedin-profile": 0.766,
+     "lt-asmens-kodas": 0.0,
+     "lu-national-id": 0.0,
+     "lv-personal-code": 0.235,
+     "lv-personal-code-new": 0.0,
+     "mac-address": 0.0,
+     "meta-pixel-cookie": 0.0,
+     "mrz": 0.0,
+     "mt-id-card": 0.0,
+     "nl-bsn": 0.0,
+     "nl-id-card": 0.0,
+     "nl-onderwijsnummer": 0.0,
+     "no-fnr": 0.126,
+     "no-kontonr": 0.506,
+     "passport": 0.0,
+     "person-name": 0.0,
+     "pl-id-card": 0.0,
+     "pl-nip": 0.369,
+     "pl-nrb": 0.0,
+     "pl-pesel": 0.02,
+     "pl-regon": 0.0,
+     "postcode": 0.0,
+     "pt-citizen-card": 0.0,
+     "pt-nif": 0.0,
+     "pt-niss": 0.414,
+     "rf-creditor-reference": 0.0,
+     "ro-cei": 0.0,
+     "ro-cnp": 0.0,
+     "ro-id-card": 0.0,
+     "se-personnummer": 0.29,
+     "si-emso": 0.0,
+     "si-tax-number": 0.0,
+     "social-profile": 0.687,
+     "street-address": 0.0,
+     "what3words": 0.545
+    },
+    "seconds": 1.17
+   }
+  },
+  "103": {
+   "ato": {
+    "caught": 5127,
+    "values": 9912,
+    "recall": 0.5172518159806295,
+    "alarm_lines": 5,
+    "alarm_values": 5,
+    "clean_lines": 20088,
+    "precision_lines": 0.9990257209664848,
+    "precision_values": 0.9990257209664848,
+    "alarm_types": [
+     [
+      "card",
+      1
+     ],
+     [
+      "bg-lnch",
+      1
+     ],
+     [
+      "pl-nip",
+      1
+     ],
+     [
+      "at-social-insurance",
+      1
+     ],
+     [
+      "eu-phone",
+      1
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 0.0,
+     "apns-token": 0.0,
+     "at-social-insurance": 0.812,
+     "at-tax-number": 0.859,
+     "atc-code": 0.543,
+     "be-id-card": 0.525,
+     "be-national-register": 1.0,
+     "bg-egn": 1.0,
+     "bg-id-card": 0.421,
+     "bg-lnch": 0.571,
+     "birth-date": 0.0,
+     "card": 1.0,
+     "card-expiry": 0.0,
+     "card-security-code": 0.033,
+     "ch-ahv": 0.0,
+     "ch-qr-reference": 0.0,
+     "crypto-wallet": 0.0,
+     "cy-id-card": 0.605,
+     "cy-tic": 0.626,
+     "cz-bank-account": 0.514,
+     "cz-birth-number": 1.0,
+     "de-id-card": 0.561,
+     "de-kvnr": 0.494,
+     "de-pension": 1.0,
+     "de-stnr": 0.563,
+     "de-tax-id": 1.0,
+     "dk-cpr": 0.063,
+     "driving-licence": 0.191,
+     "ee-isikukood": 1.0,
+     "ehic": 0.0,
+     "email": 0.4,
+     "es-cadastral-reference": 0.507,
+     "es-ccc": 0.756,
+     "es-cups": 1.0,
+     "es-dni": 1.0,
+     "es-nie": 1.0,
+     "es-nss": 0.86,
+     "eu-phone": 0.795,
+     "eu-vat": 0.523,
+     "fcm-token": 0.0,
+     "fi-hetu": 1.0,
+     "fi-veronumero": 0.495,
+     "fr-id-card": 0.534,
+     "fr-nir": 1.0,
+     "fr-spi": 0.767,
+     "ga-client-id": 1.0,
+     "gb-nhs": 0.0,
+     "gb-nino": 0.0,
+     "gb-upn": 0.0,
+     "gb-utr": 0.011,
+     "gps-coordinates": 0.0,
+     "gr-afm": 0.45,
+     "gr-amka": 0.549,
+     "gr-id-card": 0.427,
+     "hashed-contact": 0.505,
+     "hr-mbo": 0.582,
+     "hr-oib": 0.593,
+     "hu-id-card": 0.484,
+     "hu-personal-id": 0.506,
+     "hu-taj": 0.478,
+     "hu-tax-id": 0.41,
+     "iban": 1.0,
+     "iccid": 0.403,
+     "icd10": 0.547,
+     "icd11": 0.5,
+     "ie-eircode": 0.885,
+     "ie-ppsn": 0.526,
+     "imei": 0.828,
+     "imsi": 0.0,
+     "ip-address": 0.0,
+     "is-kennitala": 0.012,
+     "it-aic": 0.141,
+     "it-fiscal-code": 1.0,
+     "jwt-personal": 1.0,
+     "li-peid": 0.0,
+     "licence-plate": 0.0,
+     "linkedin-profile": 1.0,
+     "lt-asmens-kodas": 1.0,
+     "lu-national-id": 1.0,
+     "lv-personal-code": 0.852,
+     "lv-personal-code-new": 0.574,
+     "mac-address": 0.0,
+     "meta-pixel-cookie": 1.0,
+     "mrz": 1.0,
+     "mt-id-card": 0.545,
+     "nl-bsn": 0.671,
+     "nl-id-card": 0.564,
+     "nl-onderwijsnummer": 0.516,
+     "no-fnr": 0.032,
+     "no-kontonr": 0.011,
+     "passport": 0.534,
+     "person-name": 0.0,
+     "pl-id-card": 0.5,
+     "pl-nip": 0.885,
+     "pl-nrb": 0.853,
+     "pl-pesel": 1.0,
+     "pl-regon": 0.385,
+     "postcode": 0.018,
+     "pt-citizen-card": 1.0,
+     "pt-nif": 0.507,
+     "pt-niss": 0.434,
+     "rf-creditor-reference": 0.018,
+     "ro-cei": 0.465,
+     "ro-cnp": 1.0,
+     "ro-id-card": 0.577,
+     "se-personnummer": 0.79,
+     "si-emso": 1.0,
+     "si-tax-number": 0.426,
+     "social-profile": 0.0,
+     "street-address": 0.0,
+     "what3words": 1.0
+    },
+    "seconds": 1.06
+   },
+   "presidio": {
+    "caught": 2734,
+    "values": 9912,
+    "recall": 0.2758272800645682,
+    "alarm_lines": 3296,
+    "alarm_values": 3978,
+    "clean_lines": 20088,
+    "precision_lines": 0.45339966832504147,
+    "precision_values": 0.4234782608695652,
+    "alarm_types": [
+     [
+      "DE_TAX_NUMBER",
+      2171
+     ],
+     [
+      "SE_ORGANISATIONSNUMMER",
+      870
+     ],
+     [
+      "PL_PESEL",
+      418
+     ],
+     [
+      "UK_NHS",
+      213
+     ],
+     [
+      "CREDIT_CARD",
+      192
+     ],
+     [
+      "SE_PERSONNUMMER",
+      67
+     ],
+     [
+      "DE_LANR",
+      16
+     ],
+     [
+      "IT_VAT_CODE",
+      16
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 1.0,
+     "apns-token": 0.081,
+     "at-social-insurance": 0.141,
+     "at-tax-number": 0.02,
+     "atc-code": 0.0,
+     "be-id-card": 0.121,
+     "be-national-register": 0.147,
+     "bg-egn": 0.173,
+     "bg-id-card": 0.079,
+     "bg-lnch": 0.255,
+     "birth-date": 0.0,
+     "card": 0.876,
+     "card-expiry": 0.0,
+     "card-security-code": 0.0,
+     "ch-ahv": 0.021,
+     "ch-qr-reference": 0.188,
+     "crypto-wallet": 0.857,
+     "cy-id-card": 0.0,
+     "cy-tic": 0.055,
+     "cz-bank-account": 0.152,
+     "cz-birth-number": 0.0,
+     "de-id-card": 0.0,
+     "de-kvnr": 1.0,
+     "de-pension": 0.602,
+     "de-stnr": 0.31,
+     "de-tax-id": 0.701,
+     "dk-cpr": 0.19,
+     "driving-licence": 0.236,
+     "ee-isikukood": 0.354,
+     "ehic": 0.148,
+     "email": 1.0,
+     "es-cadastral-reference": 0.042,
+     "es-ccc": 0.267,
+     "es-cups": 0.242,
+     "es-dni": 0.733,
+     "es-nie": 0.786,
+     "es-nss": 0.047,
+     "eu-phone": 0.53,
+     "eu-vat": 0.5,
+     "fcm-token": 0.011,
+     "fi-hetu": 1.0,
+     "fi-veronumero": 0.182,
+     "fr-id-card": 0.034,
+     "fr-nir": 0.08,
+     "fr-spi": 0.322,
+     "ga-client-id": 0.321,
+     "gb-nhs": 1.0,
+     "gb-nino": 1.0,
+     "gb-upn": 0.137,
+     "gb-utr": 0.126,
+     "gps-coordinates": 0.0,
+     "gr-afm": 0.087,
+     "gr-amka": 1.0,
+     "gr-id-card": 0.0,
+     "hashed-contact": 0.021,
+     "hr-mbo": 0.143,
+     "hr-oib": 0.779,
+     "hu-id-card": 0.0,
+     "hu-personal-id": 0.329,
+     "hu-taj": 0.098,
+     "hu-tax-id": 1.0,
+     "iban": 1.0,
+     "iccid": 0.143,
+     "icd10": 0.0,
+     "icd11": 0.0,
+     "ie-eircode": 0.0,
+     "ie-ppsn": 0.011,
+     "imei": 0.161,
+     "imsi": 0.134,
+     "ip-address": 1.0,
+     "is-kennitala": 0.12,
+     "it-aic": 0.163,
+     "it-fiscal-code": 0.439,
+     "jwt-personal": 0.0,
+     "li-peid": 0.095,
+     "licence-plate": 0.067,
+     "linkedin-profile": 0.0,
+     "lt-asmens-kodas": 0.343,
+     "lu-national-id": 0.184,
+     "lv-personal-code": 0.086,
+     "lv-personal-code-new": 0.168,
+     "mac-address": 1.0,
+     "meta-pixel-cookie": 0.784,
+     "mrz": 0.159,
+     "mt-id-card": 0.036,
+     "nl-bsn": 0.073,
+     "nl-id-card": 0.026,
+     "nl-onderwijsnummer": 0.137,
+     "no-fnr": 0.172,
+     "no-kontonr": 0.108,
+     "passport": 0.068,
+     "person-name": 0.0,
+     "pl-id-card": 0.024,
+     "pl-nip": 0.048,
+     "pl-nrb": 0.227,
+     "pl-pesel": 1.0,
+     "pl-regon": 0.104,
+     "postcode": 0.0,
+     "pt-citizen-card": 0.0,
+     "pt-nif": 0.099,
+     "pt-niss": 0.349,
+     "rf-creditor-reference": 0.089,
+     "ro-cei": 0.081,
+     "ro-cnp": 0.327,
+     "ro-id-card": 0.0,
+     "se-personnummer": 1.0,
+     "si-emso": 0.561,
+     "si-tax-number": 0.0,
+     "social-profile": 0.209,
+     "street-address": 0.0,
+     "what3words": 0.0
+    },
+    "seconds": 42.84
+   },
+   "scrubadub": {
+    "caught": 983,
+    "values": 9912,
+    "recall": 0.0991727199354318,
+    "alarm_lines": 818,
+    "alarm_values": 818,
+    "clean_lines": 20088,
+    "precision_lines": 0.5458078845086063,
+    "precision_values": 0.5458078845086063,
+    "alarm_types": [
+     [
+      "phone",
+      765
+     ],
+     [
+      "credit_card",
+      53
+     ]
+    ],
+    "by_detector": {
+     "advertising-id": 0.0,
+     "apns-token": 0.0,
+     "at-social-insurance": 0.435,
+     "at-tax-number": 0.02,
+     "atc-code": 0.0,
+     "be-id-card": 0.0,
+     "be-national-register": 0.027,
+     "bg-egn": 0.42,
+     "bg-id-card": 0.0,
+     "bg-lnch": 0.357,
+     "birth-date": 0.0,
+     "card": 0.0,
+     "card-expiry": 0.0,
+     "card-security-code": 0.0,
+     "ch-ahv": 0.0,
+     "ch-qr-reference": 0.0,
+     "crypto-wallet": 0.0,
+     "cy-id-card": 0.0,
+     "cy-tic": 0.0,
+     "cz-bank-account": 0.267,
+     "cz-birth-number": 0.26,
+     "de-id-card": 0.0,
+     "de-kvnr": 0.0,
+     "de-pension": 0.0,
+     "de-stnr": 0.126,
+     "de-tax-id": 0.092,
+     "dk-cpr": 0.228,
+     "driving-licence": 0.045,
+     "ee-isikukood": 0.0,
+     "ehic": 0.261,
+     "email": 1.0,
+     "es-cadastral-reference": 0.0,
+     "es-ccc": 0.356,
+     "es-cups": 0.0,
+     "es-dni": 0.0,
+     "es-nie": 0.0,
+     "es-nss": 0.14,
+     "eu-phone": 0.651,
+     "eu-vat": 0.0,
+     "fcm-token": 0.0,
+     "fi-hetu": 0.052,
+     "fi-veronumero": 0.0,
+     "fr-id-card": 0.0,
+     "fr-nir": 0.0,
+     "fr-spi": 0.0,
+     "ga-client-id": 0.048,
+     "gb-nhs": 0.362,
+     "gb-nino": 0.0,
+     "gb-upn": 0.0,
+     "gb-utr": 0.253,
+     "gps-coordinates": 0.0,
+     "gr-afm": 0.0,
+     "gr-amka": 0.242,
+     "gr-id-card": 0.0,
+     "hashed-contact": 0.0,
+     "hr-mbo": 0.0,
+     "hr-oib": 0.047,
+     "hu-id-card": 0.0,
+     "hu-personal-id": 0.203,
+     "hu-taj": 0.0,
+     "hu-tax-id": 0.602,
+     "iban": 0.022,
+     "iccid": 0.0,
+     "icd10": 0.0,
+     "icd11": 0.0,
+     "ie-eircode": 0.0,
+     "ie-ppsn": 0.0,
+     "imei": 0.022,
+     "imsi": 0.0,
+     "ip-address": 0.07,
+     "is-kennitala": 0.145,
+     "it-aic": 0.0,
+     "it-fiscal-code": 0.0,
+     "jwt-personal": 0.0,
+     "li-peid": 0.0,
+     "licence-plate": 0.0,
+     "linkedin-profile": 0.8,
+     "lt-asmens-kodas": 0.0,
+     "lu-national-id": 0.0,
+     "lv-personal-code": 0.247,
+     "lv-personal-code-new": 0.0,
+     "mac-address": 0.0,
+     "meta-pixel-cookie": 0.0,
+     "mrz": 0.011,
+     "mt-id-card": 0.0,
+     "nl-bsn": 0.0,
+     "nl-id-card": 0.0,
+     "nl-onderwijsnummer": 0.0,
+     "no-fnr": 0.237,
+     "no-kontonr": 0.591,
+     "passport": 0.0,
+     "person-name": 0.0,
+     "pl-id-card": 0.0,
+     "pl-nip": 0.462,
+     "pl-nrb": 0.0,
+     "pl-pesel": 0.011,
+     "pl-regon": 0.0,
+     "postcode": 0.0,
+     "pt-citizen-card": 0.0,
+     "pt-nif": 0.0,
+     "pt-niss": 0.337,
+     "rf-creditor-reference": 0.0,
+     "ro-cei": 0.0,
+     "ro-cnp": 0.0,
+     "ro-id-card": 0.0,
+     "se-personnummer": 0.296,
+     "si-emso": 0.0,
+     "si-tax-number": 0.0,
+     "social-profile": 0.674,
+     "street-address": 0.0,
+     "what3words": 0.533
+    },
+    "seconds": 1.18
+   }
+  }
+ },
+ "oss": {
+  "101": {
+   "ato": {
+    "caught": 2544,
+    "values": 3000,
+    "recall": 0.848,
+    "alarm_lines": 167,
+    "alarm_values": 170,
+    "clean_lines": 95082,
+    "precision_lines": 0.9383991147178163,
+    "precision_values": 0.9373618275607959,
+    "alarm_types": [
+     [
+      "email",
+      170
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 1.0,
+     "card": 0.795,
+     "cz-birth-number": 1.0,
+     "de-tax-id": 1.0,
+     "email": 0.47,
+     "es-dni": 1.0,
+     "eu-phone": 0.835,
+     "fr-nir": 1.0,
+     "hr-oib": 0.505,
+     "hu-taj": 0.49,
+     "iban": 1.0,
+     "it-fiscal-code": 1.0,
+     "nl-bsn": 0.625,
+     "pl-pesel": 1.0,
+     "ro-cnp": 1.0
+    },
+    "seconds": 4.26,
+    "recall_neutral_name": 0.6939597315436241
+   },
+   "presidio": {
+    "caught": 1617,
+    "values": 3000,
+    "recall": 0.539,
+    "alarm_lines": 7367,
+    "alarm_values": 8535,
+    "clean_lines": 95082,
+    "precision_lines": 0.179986642920748,
+    "precision_values": 0.17584009269988413,
+    "alarm_types": [
+     [
+      "SE_ORGANISATIONSNUMMER",
+      3272
+     ],
+     [
+      "PL_PESEL",
+      1792
+     ],
+     [
+      "DE_TAX_NUMBER",
+      1639
+     ],
+     [
+      "CREDIT_CARD",
+      819
+     ],
+     [
+      "EMAIL_ADDRESS",
+      356
+     ],
+     [
+      "SE_PERSONNUMMER",
+      300
+     ],
+     [
+      "UUID",
+      126
+     ],
+     [
+      "IP_ADDRESS",
+      95
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 0.21,
+     "card": 0.835,
+     "cz-birth-number": 0.065,
+     "de-tax-id": 0.735,
+     "email": 1.0,
+     "es-dni": 0.81,
+     "eu-phone": 0.345,
+     "fr-nir": 0.075,
+     "hr-oib": 0.835,
+     "hu-taj": 0.15,
+     "iban": 1.0,
+     "it-fiscal-code": 0.475,
+     "nl-bsn": 0.135,
+     "pl-pesel": 1.0,
+     "ro-cnp": 0.415
+    },
+    "seconds": 155.57
+   },
+   "scrubadub": {
+    "caught": 476,
+    "values": 3000,
+    "recall": 0.15866666666666668,
+    "alarm_lines": 2250,
+    "alarm_values": 2323,
+    "clean_lines": 95082,
+    "precision_lines": 0.17461482024944974,
+    "precision_values": 0.1700607359771347,
+    "alarm_types": [
+     [
+      "url",
+      1555
+     ],
+     [
+      "email",
+      380
+     ],
+     [
+      "twitter",
+      319
+     ],
+     [
+      "phone",
+      60
+     ],
+     [
+      "unknown",
+      9
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 0.39,
+     "card": 0.0,
+     "cz-birth-number": 0.29,
+     "de-tax-id": 0.04,
+     "email": 1.0,
+     "es-dni": 0.0,
+     "eu-phone": 0.605,
+     "fr-nir": 0.0,
+     "hr-oib": 0.025,
+     "hu-taj": 0.0,
+     "iban": 0.005,
+     "it-fiscal-code": 0.0,
+     "nl-bsn": 0.0,
+     "pl-pesel": 0.025,
+     "ro-cnp": 0.0
+    },
+    "seconds": 4.23
+   }
+  },
+  "102": {
+   "ato": {
+    "caught": 2540,
+    "values": 3000,
+    "recall": 0.8466666666666667,
+    "alarm_lines": 202,
+    "alarm_values": 202,
+    "clean_lines": 95582,
+    "precision_lines": 0.9263311451495259,
+    "precision_values": 0.9263311451495259,
+    "alarm_types": [
+     [
+      "email",
+      202
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 1.0,
+     "card": 0.8,
+     "cz-birth-number": 1.0,
+     "de-tax-id": 1.0,
+     "email": 0.485,
+     "es-dni": 1.0,
+     "eu-phone": 0.865,
+     "fr-nir": 1.0,
+     "hr-oib": 0.545,
+     "hu-taj": 0.48,
+     "iban": 1.0,
+     "it-fiscal-code": 1.0,
+     "nl-bsn": 0.525,
+     "pl-pesel": 1.0,
+     "ro-cnp": 1.0
+    },
+    "seconds": 3.74,
+    "recall_neutral_name": 0.6973684210526315
+   },
+   "presidio": {
+    "caught": 1598,
+    "values": 3000,
+    "recall": 0.5326666666666666,
+    "alarm_lines": 7342,
+    "alarm_values": 8493,
+    "clean_lines": 95582,
+    "precision_lines": 0.17874720357941834,
+    "precision_values": 0.17735373886090663,
+    "alarm_types": [
+     [
+      "SE_ORGANISATIONSNUMMER",
+      3267
+     ],
+     [
+      "PL_PESEL",
+      1723
+     ],
+     [
+      "DE_TAX_NUMBER",
+      1557
+     ],
+     [
+      "CREDIT_CARD",
+      857
+     ],
+     [
+      "SE_PERSONNUMMER",
+      319
+     ],
+     [
+      "EMAIL_ADDRESS",
+      301
+     ],
+     [
+      "UUID",
+      200
+     ],
+     [
+      "MEDICAL_LICENSE",
+      106
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 0.225,
+     "card": 0.87,
+     "cz-birth-number": 0.065,
+     "de-tax-id": 0.74,
+     "email": 1.0,
+     "es-dni": 0.765,
+     "eu-phone": 0.325,
+     "fr-nir": 0.075,
+     "hr-oib": 0.8,
+     "hu-taj": 0.135,
+     "iban": 1.0,
+     "it-fiscal-code": 0.45,
+     "nl-bsn": 0.145,
+     "pl-pesel": 1.0,
+     "ro-cnp": 0.395
+    },
+    "seconds": 148.42
+   },
+   "scrubadub": {
+    "caught": 468,
+    "values": 3000,
+    "recall": 0.156,
+    "alarm_lines": 2857,
+    "alarm_values": 2925,
+    "clean_lines": 95582,
+    "precision_lines": 0.14075187969924813,
+    "precision_values": 0.13793103448275862,
+    "alarm_types": [
+     [
+      "url",
+      2268
+     ],
+     [
+      "email",
+      352
+     ],
+     [
+      "twitter",
+      234
+     ],
+     [
+      "phone",
+      58
+     ],
+     [
+      "unknown",
+      13
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 0.32,
+     "card": 0.0,
+     "cz-birth-number": 0.245,
+     "de-tax-id": 0.04,
+     "email": 1.0,
+     "es-dni": 0.0,
+     "eu-phone": 0.625,
+     "fr-nir": 0.0,
+     "hr-oib": 0.035,
+     "hu-taj": 0.0,
+     "iban": 0.035,
+     "it-fiscal-code": 0.0,
+     "nl-bsn": 0.0,
+     "pl-pesel": 0.04,
+     "ro-cnp": 0.0
+    },
+    "seconds": 3.82
+   }
+  },
+  "103": {
+   "ato": {
+    "caught": 2542,
+    "values": 3000,
+    "recall": 0.8473333333333334,
+    "alarm_lines": 143,
+    "alarm_values": 144,
+    "clean_lines": 95217,
+    "precision_lines": 0.9467411545623836,
+    "precision_values": 0.9463886820551005,
+    "alarm_types": [
+     [
+      "email",
+      140
+     ],
+     [
+      "bg-egn",
+      3
+     ],
+     [
+      "linkedin-profile",
+      1
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 1.0,
+     "card": 0.765,
+     "cz-birth-number": 1.0,
+     "de-tax-id": 1.0,
+     "email": 0.435,
+     "es-dni": 1.0,
+     "eu-phone": 0.845,
+     "fr-nir": 1.0,
+     "hr-oib": 0.495,
+     "hu-taj": 0.515,
+     "iban": 1.0,
+     "it-fiscal-code": 1.0,
+     "nl-bsn": 0.655,
+     "pl-pesel": 1.0,
+     "ro-cnp": 1.0
+    },
+    "seconds": 3.76,
+    "recall_neutral_name": 0.6917900403768507
+   },
+   "presidio": {
+    "caught": 1627,
+    "values": 3000,
+    "recall": 0.5423333333333333,
+    "alarm_lines": 7122,
+    "alarm_values": 8269,
+    "clean_lines": 95217,
+    "precision_lines": 0.18596411018402104,
+    "precision_values": 0.18475796115547669,
+    "alarm_types": [
+     [
+      "SE_ORGANISATIONSNUMMER",
+      3234
+     ],
+     [
+      "PL_PESEL",
+      1784
+     ],
+     [
+      "DE_TAX_NUMBER",
+      1617
+     ],
+     [
+      "CREDIT_CARD",
+      780
+     ],
+     [
+      "EMAIL_ADDRESS",
+      304
+     ],
+     [
+      "SE_PERSONNUMMER",
+      291
+     ],
+     [
+      "MEDICAL_LICENSE",
+      91
+     ],
+     [
+      "UUID",
+      81
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 0.205,
+     "card": 0.87,
+     "cz-birth-number": 0.06,
+     "de-tax-id": 0.76,
+     "email": 1.0,
+     "es-dni": 0.765,
+     "eu-phone": 0.405,
+     "fr-nir": 0.055,
+     "hr-oib": 0.845,
+     "hu-taj": 0.19,
+     "iban": 1.0,
+     "it-fiscal-code": 0.46,
+     "nl-bsn": 0.14,
+     "pl-pesel": 1.0,
+     "ro-cnp": 0.38
+    },
+    "seconds": 149.05
+   },
+   "scrubadub": {
+    "caught": 496,
+    "values": 3000,
+    "recall": 0.16533333333333333,
+    "alarm_lines": 2069,
+    "alarm_values": 2109,
+    "clean_lines": 95217,
+    "precision_lines": 0.19337231968810917,
+    "precision_values": 0.19040307101727447,
+    "alarm_types": [
+     [
+      "url",
+      1494
+     ],
+     [
+      "email",
+      333
+     ],
+     [
+      "twitter",
+      219
+     ],
+     [
+      "phone",
+      54
+     ],
+     [
+      "unknown",
+      9
+     ]
+    ],
+    "by_detector": {
+     "bg-egn": 0.42,
+     "card": 0.0,
+     "cz-birth-number": 0.32,
+     "de-tax-id": 0.05,
+     "email": 1.0,
+     "es-dni": 0.0,
+     "eu-phone": 0.605,
+     "fr-nir": 0.0,
+     "hr-oib": 0.04,
+     "hu-taj": 0.0,
+     "iban": 0.01,
+     "it-fiscal-code": 0.0,
+     "nl-bsn": 0.0,
+     "pl-pesel": 0.035,
+     "ro-cnp": 0.0
+    },
+    "seconds": 3.85
+   }
+  }
+ },
+ "oss_meta": {
+  "repos": {
+   "monica": "bad0a31",
+   "forem": "94f6b78",
+   "zulip": "b7268b4"
+  },
+  "files": 662,
+  "original_lines": 95217,
+  "seeded_values": 3000
+ },
+ "sinks_hard": {
+  "ato": {
+   "caught": "120/120",
+   "false_alarms": "0/60",
+   "by_pattern": {
+    "two steps": "15/15",
+    "wrapped": "15/15",
+    "method on the field": "15/15",
+    "template": "15/15",
+    "default": "15/15",
+    "structured": "15/15",
+    "error tracker": "15/15",
+    "analytics": "15/15",
+    "length": "0/15",
+    "flag": "0/15",
+    "masked": "0/15",
+    "id": "0/15"
+   },
+   "seconds": 0.09
+  }
+ },
+ "oss_forms": {
+  "unquoted key=value": {
+   "101": {
+    "ato": {
+     "caught": 2168,
+     "values": 3000,
+     "recall": 0.7226666666666667,
+     "alarm_lines": 167,
+     "alarm_values": 170,
+     "clean_lines": 95082,
+     "precision_lines": 0.9284796573875803,
+     "precision_values": 0.9272882805816938,
+     "alarm_types": [
+      [
+       "email",
+       170
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.625,
+      "card": 0.795,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.67,
+      "email": 0.47,
+      "es-dni": 0.52,
+      "eu-phone": 0.835,
+      "fr-nir": 0.75,
+      "hr-oib": 0.5,
+      "hu-taj": 0.49,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.625,
+      "pl-pesel": 0.56,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.44161073825503355,
+     "seconds": 5.75
+    }
+   },
+   "102": {
+    "ato": {
+     "caught": 2115,
+     "values": 3000,
+     "recall": 0.705,
+     "alarm_lines": 202,
+     "alarm_values": 202,
+     "clean_lines": 95582,
+     "precision_lines": 0.9128182995252482,
+     "precision_values": 0.9128182995252482,
+     "alarm_types": [
+      [
+       "email",
+       202
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.5,
+      "card": 0.8,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.67,
+      "email": 0.485,
+      "es-dni": 0.46,
+      "eu-phone": 0.865,
+      "fr-nir": 0.77,
+      "hr-oib": 0.53,
+      "hu-taj": 0.48,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.525,
+      "pl-pesel": 0.49,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.41776315789473684,
+     "seconds": 4.54
+    }
+   },
+   "103": {
+    "ato": {
+     "caught": 2131,
+     "values": 3000,
+     "recall": 0.7103333333333334,
+     "alarm_lines": 143,
+     "alarm_values": 144,
+     "clean_lines": 95217,
+     "precision_lines": 0.9371152154793315,
+     "precision_values": 0.9367032967032967,
+     "alarm_types": [
+      [
+       "email",
+       140
+      ],
+      [
+       "bg-egn",
+       3
+      ],
+      [
+       "linkedin-profile",
+       1
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.545,
+      "card": 0.765,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.64,
+      "email": 0.435,
+      "es-dni": 0.48,
+      "eu-phone": 0.845,
+      "fr-nir": 0.73,
+      "hr-oib": 0.47,
+      "hu-taj": 0.515,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.655,
+      "pl-pesel": 0.575,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.4152086137281292,
+     "seconds": 3.95
+    }
+   }
+  },
+  "comment": {
+   "101": {
+    "ato": {
+     "caught": 2168,
+     "values": 3000,
+     "recall": 0.7226666666666667,
+     "alarm_lines": 167,
+     "alarm_values": 170,
+     "clean_lines": 95082,
+     "precision_lines": 0.9284796573875803,
+     "precision_values": 0.9272882805816938,
+     "alarm_types": [
+      [
+       "email",
+       170
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.625,
+      "card": 0.795,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.67,
+      "email": 0.47,
+      "es-dni": 0.52,
+      "eu-phone": 0.835,
+      "fr-nir": 0.75,
+      "hr-oib": 0.5,
+      "hu-taj": 0.49,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.625,
+      "pl-pesel": 0.56,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.44161073825503355,
+     "seconds": 5.61
+    }
+   },
+   "102": {
+    "ato": {
+     "caught": 2115,
+     "values": 3000,
+     "recall": 0.705,
+     "alarm_lines": 202,
+     "alarm_values": 202,
+     "clean_lines": 95582,
+     "precision_lines": 0.9128182995252482,
+     "precision_values": 0.9128182995252482,
+     "alarm_types": [
+      [
+       "email",
+       202
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.5,
+      "card": 0.8,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.67,
+      "email": 0.485,
+      "es-dni": 0.46,
+      "eu-phone": 0.865,
+      "fr-nir": 0.77,
+      "hr-oib": 0.53,
+      "hu-taj": 0.48,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.525,
+      "pl-pesel": 0.49,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.41776315789473684,
+     "seconds": 3.89
+    }
+   },
+   "103": {
+    "ato": {
+     "caught": 2131,
+     "values": 3000,
+     "recall": 0.7103333333333334,
+     "alarm_lines": 143,
+     "alarm_values": 144,
+     "clean_lines": 95217,
+     "precision_lines": 0.9371152154793315,
+     "precision_values": 0.9367032967032967,
+     "alarm_types": [
+      [
+       "email",
+       140
+      ],
+      [
+       "bg-egn",
+       3
+      ],
+      [
+       "linkedin-profile",
+       1
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.545,
+      "card": 0.765,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.64,
+      "email": 0.435,
+      "es-dni": 0.48,
+      "eu-phone": 0.845,
+      "fr-nir": 0.73,
+      "hr-oib": 0.47,
+      "hu-taj": 0.515,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.655,
+      "pl-pesel": 0.575,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.4152086137281292,
+     "seconds": 4.27
+    }
+   }
+  },
+  "inside a longer string": {
+   "101": {
+    "ato": {
+     "caught": 2168,
+     "values": 3000,
+     "recall": 0.7226666666666667,
+     "alarm_lines": 167,
+     "alarm_values": 170,
+     "clean_lines": 95082,
+     "precision_lines": 0.9284796573875803,
+     "precision_values": 0.9272882805816938,
+     "alarm_types": [
+      [
+       "email",
+       170
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.625,
+      "card": 0.795,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.67,
+      "email": 0.47,
+      "es-dni": 0.52,
+      "eu-phone": 0.835,
+      "fr-nir": 0.75,
+      "hr-oib": 0.5,
+      "hu-taj": 0.49,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.625,
+      "pl-pesel": 0.56,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.44161073825503355,
+     "seconds": 4.64
+    }
+   },
+   "102": {
+    "ato": {
+     "caught": 2115,
+     "values": 3000,
+     "recall": 0.705,
+     "alarm_lines": 202,
+     "alarm_values": 202,
+     "clean_lines": 95582,
+     "precision_lines": 0.9128182995252482,
+     "precision_values": 0.9128182995252482,
+     "alarm_types": [
+      [
+       "email",
+       202
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.5,
+      "card": 0.8,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.67,
+      "email": 0.485,
+      "es-dni": 0.46,
+      "eu-phone": 0.865,
+      "fr-nir": 0.77,
+      "hr-oib": 0.53,
+      "hu-taj": 0.48,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.525,
+      "pl-pesel": 0.49,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.41776315789473684,
+     "seconds": 3.92
+    }
+   },
+   "103": {
+    "ato": {
+     "caught": 2131,
+     "values": 3000,
+     "recall": 0.7103333333333334,
+     "alarm_lines": 143,
+     "alarm_values": 144,
+     "clean_lines": 95217,
+     "precision_lines": 0.9371152154793315,
+     "precision_values": 0.9367032967032967,
+     "alarm_types": [
+      [
+       "email",
+       140
+      ],
+      [
+       "bg-egn",
+       3
+      ],
+      [
+       "linkedin-profile",
+       1
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 0.545,
+      "card": 0.765,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 0.64,
+      "email": 0.435,
+      "es-dni": 0.48,
+      "eu-phone": 0.845,
+      "fr-nir": 0.73,
+      "hr-oib": 0.47,
+      "hu-taj": 0.515,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.655,
+      "pl-pesel": 0.575,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.4152086137281292,
+     "seconds": 4.17
+    }
+   }
+  },
+  "SQL row, several columns": {
+   "101": {
+    "ato": {
+     "caught": 2477,
+     "values": 3000,
+     "recall": 0.8256666666666667,
+     "alarm_lines": 167,
+     "alarm_values": 170,
+     "clean_lines": 95082,
+     "precision_lines": 0.936838124054463,
+     "precision_values": 0.9357763505855685,
+     "alarm_types": [
+      [
+       "email",
+       170
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 1.0,
+      "card": 0.46,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 1.0,
+      "email": 0.47,
+      "es-dni": 1.0,
+      "eu-phone": 0.835,
+      "fr-nir": 1.0,
+      "hr-oib": 0.505,
+      "hu-taj": 0.49,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.625,
+      "pl-pesel": 1.0,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.648993288590604,
+     "seconds": 4.34
+    }
+   },
+   "102": {
+    "ato": {
+     "caught": 2483,
+     "values": 3000,
+     "recall": 0.8276666666666667,
+     "alarm_lines": 202,
+     "alarm_values": 202,
+     "clean_lines": 95582,
+     "precision_lines": 0.9247672253258845,
+     "precision_values": 0.9247672253258845,
+     "alarm_types": [
+      [
+       "email",
+       202
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 1.0,
+      "card": 0.515,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 1.0,
+      "email": 0.485,
+      "es-dni": 1.0,
+      "eu-phone": 0.865,
+      "fr-nir": 1.0,
+      "hr-oib": 0.545,
+      "hu-taj": 0.48,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.525,
+      "pl-pesel": 1.0,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.6598684210526315,
+     "seconds": 4.02
+    }
+   },
+   "103": {
+    "ato": {
+     "caught": 2490,
+     "values": 3000,
+     "recall": 0.83,
+     "alarm_lines": 143,
+     "alarm_values": 144,
+     "clean_lines": 95217,
+     "precision_lines": 0.945689327763008,
+     "precision_values": 0.9453302961275627,
+     "alarm_types": [
+      [
+       "email",
+       140
+      ],
+      [
+       "bg-egn",
+       3
+      ],
+      [
+       "linkedin-profile",
+       1
+      ]
+     ],
+     "by_detector": {
+      "bg-egn": 1.0,
+      "card": 0.505,
+      "cz-birth-number": 1.0,
+      "de-tax-id": 1.0,
+      "email": 0.435,
+      "es-dni": 1.0,
+      "eu-phone": 0.845,
+      "fr-nir": 1.0,
+      "hr-oib": 0.495,
+      "hu-taj": 0.515,
+      "iban": 1.0,
+      "it-fiscal-code": 1.0,
+      "nl-bsn": 0.655,
+      "pl-pesel": 1.0,
+      "ro-cnp": 1.0
+     },
+     "recall_neutral_name": 0.6567967698519516,
+     "seconds": 3.83
+    }
+   }
+  }
+ },
+ "note": "Projects and seeds not used while developing ATO. oss_forms is a second run of ATO alone with the same seeds."
+}

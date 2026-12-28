@@ -133,11 +133,11 @@ Corpus: 30000 lines (10045 with a value, 19955 without), 1.0 MB, seed 1
 
 What the numbers say:
 
-- **Validation is what keeps the output usable.** With every detector on, precision is 99.1% at the default level against 34.4% for pattern-only matching. Most of the false positives in this table are not noise: a value valid for two identifiers, one of them more likely, is counted under the country it was not generated for (see "Many national numbers share a shape" below). False alarms on noise lines stay at about 10 in 20,000 at the defaults.
+- **Validation is what keeps the output usable.** With every detector on, precision is 99.4% at the default level against 33.8% for pattern-only matching. Most of the false positives in this table are not noise: a value valid for two identifiers, one of them more likely, is counted under the country it was not generated for (see "Many national numbers share a shape" below). False alarms on noise lines stay at about 10 in 20,000 at the defaults.
 - **Low-base detectors trade recall for quiet output.** Bare numbers with one check digit (EGN, LNCh, PESEL, OIB, BSN, the Nordic and Baltic codes), VAT numbers and contact data start at low confidence, so at the default `--min-confidence medium` they are reported only with a nearby keyword or in their usual printed format. Detectors marked "only with a keyword" are never reported without one.
 - **Many national numbers share a shape.** An eleven-digit number can be a valid PESEL, OIB, German tax ID and Estonian code at once. Each value is reported once, preferring the detector whose own name is nearby, then the more confident one. When nothing tells them apart (the same confidence and no keyword for either) the finding says "Possibly A or B" and lists the others in `possible`; the table counts it as right when the generated identifier is one of them. Estonian and Lithuanian personal codes use the same format and check, so an unlabelled one is always reported as either; a regex scanner names one, so the pattern-only column ignores `possible`.
 - **Personal data without a check digit stays quiet.** Dates of birth, postcodes, licence and plate numbers, health-card numbers and names in name fields are off by default and reported only next to a keyword; each has 100% precision at the default level here. Names were also checked on about 157,000 public files in Go's module cache: every reported name was in a name field.
-- **Danish and Swedish personal numbers look alike.** A Danish CPR number (DDMMYY-SSSS) is often a valid Swedish personnummer too. The Danish detector is off by default, so those values are counted under Sweden, which is why `se-personnummer` is at about 94% here.
+- **Danish and Swedish personal numbers look alike.** A Danish CPR number (DDMMYY-SSSS) is often a valid Swedish personnummer too. The Danish detector is off by default, so those values are counted under Sweden, which costs `se-personnummer` some precision at the low level.
 - **Cards are the noisiest identifier.** A random 16-digit number with a Visa or Mastercard prefix passes the Luhn check one time in ten, so long trace and order numbers look like cards. A word on the same line that usually labels other numbers (trace, order, invoice, transaction) lowers a card one step unless a card keyword is also there, which keeps card precision at the default level near 95%. The same words lower the thirteen-digit Romanian CNP and Slovenian EMŠO, which random thirteen-digit order and request IDs sometimes pass (the CNP about one time in a thousand).
 
 ## Real repository: speed and false positives
@@ -166,33 +166,74 @@ The first run on this repository found 34. The run led to three engine fixes in 
 
 ## Compared with other scanners
 
-Measured on 31 October 2026 with `bench/compare/compare.py` (`bench/compare/results/2026-10-31b.json`; earlier runs: `2026-10-30.json` before #269, `2026-10-31.json` before #274); the method, settings and how to rerun it are in
-[bench/compare/README.md](../bench/compare/README.md) and [ADR 9](adr/0009-benchmark-method.md). Every tool runs at
-its defaults; Presidio's EU recognisers are enabled for English and its prose recognisers (names, places, dates,
-URLs) are left out, since on code they flag identifiers and call sites. Means over seeds 1, 2 and 3; the
-largest difference between seeds for any figure was 4.6 points, and `results.json` keeps every seed.
+Measured on 28 December 2026 on three open-source projects that were not used while ATO was developed: Zulip
+`b7268b4` (Python, TypeScript), Monica `bad0a31` (PHP) and Forem `94f6b78` (Ruby). They were chosen, with new
+seeds, before anything was run. 3,000 generated values for 15 identifiers are inserted on new lines among 95,217
+lines of fixtures, migrations, seeders and specs, including a 20,000-line generated log. Every tool runs at its
+defaults; the settings are in [bench/compare/README.md](../bench/compare/README.md) and the method in
+[ADR 9](adr/0009-benchmark-method.md). Means over seeds 101, 102 and 103.
 
-**Generated corpus** (30,000 lines, about 9,900 holding one value, the rest noise):
+| | Values caught | Lines with an alarm on original code | Warnings that were a planted value | Time |
+|---|---|---|---|---|
+| ATO (defaults) | 84.7% | 171 | 93.7% | 3.9 s |
+| Presidio 2.2.366 | 53.8% | 7,277 | 17.9% | 151.0 s |
+| scrubadub 2.0.1 | 16.0% | 2,392 | 16.6% | 4.0 s |
+
+**How a value is written matters more than the project.** The table above writes nearly every value as
+`key: "value"`, the form ATO is best at. The same values written in other ways, ATO alone:
+
+| Written as | Values caught | Of those under a neutral name (`ref`, `code`) |
+|---|---|---|
+| `key: "value"`, as in the table above | 84.7% | 69.4% |
+| a SQL row with several columns | 82.8% | 65.5% |
+| `key=value` without quotes, in a comment, or inside a longer string | 71.3% | 42.5% |
+
+Per identifier, ATO / Presidio, in the form of the first table: CNP 100% / 40%, EGN 100% / 21%, Czech birth number
+100% / 6%, German tax ID 100% / 74%, DNI 100% / 78%, NIR 100% / 7%, Italian fiscal code 100% / 46%, IBAN 100% / 100%,
+PESEL 100% / 100%, phone 85% / 36%, card 79% / 86%, BSN 60% / 14%, OIB 52% / 83%, TAJ 49% / 16%, email 46% / 100%.
+
+What to keep in mind:
+
+- **Where Presidio is ahead:** emails, OIB and cards under names such as `id`, `ref` or `order`; and values written
+  without quotes under a neutral name, where it caught 56.4% against 44.2% for ATO (seed 101 only). ATO reports those
+  only with more evidence, which is also why it raises far fewer alarms.
+- **ATO's own alarms** on the original code are nearly all invented email addresses on real-looking domains in tests.
+- **The key names favour ATO.** Half the values are named with a word from ATO's own keyword list, and ATO catches
+  all of that half.
+- **The values come from ATO's own generator**, and cover 15 identifiers that are on by default. Real personal data
+  is never used.
+
+### The earlier projects, used for tuning
+
+The first comparison used Saleor `cc4aea7`, Bagisto `8cdaffc` and Solidus `f41bf95` with seeds 1, 2 and 3. ATO caught
+38.8% there on 30 October 2026. The rules were then changed with those results in view (ADR 10, ADR 11) and measured
+again on the same projects and the same inserted values, so that set shows progress, not how ATO does on code it has
+not seen. The 88.7% published on 31 October is out of date: the Croatian OIB was taken out of the quoted-value rule
+later that day, because its single check digit let too many other numbers through, and the comparison was not rerun.
+
+| ATO on the earlier projects | Values caught | Warnings that were a planted value |
+|---|---|---|
+| 30 October 2026 | 38.8% | 97.8% |
+| 31 October 2026, published | 88.7% | 99.4% |
+| 28 December 2026 | 85.4% | 99.3% |
+
+From now on the projects in the first table are used for measuring only. If rules are ever tuned on them, they are
+replaced.
+
+### Generated corpus
+
+30,000 lines, about 10,000 holding one value, the rest noise written by us. Seeds 101, 102 and 103, 28 December 2026.
+It covers every detector, including those that are off by default, which counts against every tool at its defaults.
 
 | | Lines with personal data caught | Alarms on noise lines | Warnings that were real | Time |
 |---|---|---|---|---|
-| ATO (defaults) | 57.7% | 10 | 99.8% | 0.6 s |
-| Presidio 2.2.366 | 35.4% | 3,329 | 51.7% | 42.5 s |
-| scrubadub 2.0.1 | 9.9% | 822 | 54.8% | 1.2 s |
+| ATO (defaults) | 52.5% | 5 | 99.9% | 1.1 s |
+| Presidio 2.2.366 | 27.3% | 3,294 | 42.4% | 47.6 s |
+| scrubadub 2.0.1 | 9.8% | 808 | 54.7% | 1.2 s |
 
-**Open-source application code** (96,365 lines from 644 fixture, migration, seeder and spec files of Saleor
-`cc4aea7`, Bagisto `8cdaffc` and Solidus `f41bf95`, plus a 20,000-line generated application log; 3,000 generated
-values for 15 identifiers inserted on new lines):
+### Log calls
 
-| | Values caught | Alarms on original lines | Warnings that were real | Time |
-|---|---|---|---|---|
-| ATO (defaults) | 88.7% | 17 | 99.4% | 2.5 s |
-| Presidio 2.2.366 | 54.1% | 6,826 | 19.2% | 143.8 s |
-| scrubadub 2.0.1 | 16.3% | 792 | 38.2% | 3.8 s |
-
-Per identifier on open-source code, ATO / Presidio: CNP 100% / 40%, EGN 100% / 22%, Czech birth number 100% /
-8%, German tax ID 100% / 67%, DNI 100% / 78%, NIR 100% / 10%, OIB 100% / 84%, Italian fiscal code 100% / 50%, IBAN
-100% / 100%, PESEL 100% / 100%, phone 86% / 38%, BSN 61% / 14%, TAJ 54% / 14%, card 80% / 86%, email 46% / 100%.
+Measured on 31 October 2026.
 
 **Personal data passed to log calls** (320 generated functions in eight languages; 120 pass a personal field
 directly, 40 through a local variable, 160 pass harmless fields):
@@ -220,26 +261,25 @@ each pattern):
 
 What the numbers say:
 
-- **ATO catches more and warns less.** On open-source application code it catches 88.7% of inserted values
-  with 99.4% of its warnings real; Presidio catches 54.1% with 19.2% real, scrubadub 16.3% with 38.2%.
-- **What changed since 30 October (38.8% caught, 97.8% real):** a test path no longer lowers a value that
-  passes its own check (ADR 10); a value that is the whole of a quoted string is raised when the identifier has a
-  date and a check digit or a check letter (ADR 11); a value next to other personal fields is raised; a value whose
-  own key names another kind of number (phone, postcode, height) is lowered; order and request words lower
-  13-digit national numbers (#267, #269, #271, #274).
-- **Where Presidio is still ahead, by choice:** emails (Presidio reports every email; most emails in code and
-  tests are fake, so ATO reports an email only next to a word such as `email`, and never on a reserved or
-  placeholder domain)
-  and cards written under names that usually label other numbers (`id`, `ref`, `order`), where a Luhn-valid
-  number is more often an ID. Presidio's 780 card alarms on the original code are the other side of that choice.
-- **ATO's own alarms** on the original code are 17 lines, mostly placeholder emails on real domains in
-  fixtures.
-- **Log calls:** ATO follows a value through local variables and copies, string methods, wrappers,
-  templates, defaults, structured logs, error trackers and analytics events, and leaves lengths, flags, masked
-  values and IDs alone (#265, #275). HoundDog follows variables too, but its free image found nothing in Kotlin,
-  PHP, Ruby or TypeScript, or in analytics calls here.
-- **Scanning four more open-source applications** (Mastodon, OpenEMR, Medusa, ERPNext) found false alarms that
-  are now fixed (#271): findings fell from 1,947 to 1,155, nearly all of the rest emails in documentation and
-  tests.
+- **Log calls:** ATO follows a value through local variables and copies, string methods, wrappers, templates,
+  defaults, structured logs, error trackers and analytics events, and leaves lengths, flags, masked values and IDs
+  alone (#265, #275). HoundDog follows variables too, but its free image found nothing in Kotlin, PHP, Ruby or
+  TypeScript, or in analytics calls here. These cases were written by us, and ATO's rules were extended with them in
+  view.
 - **Not measured:** HoundDog's paid tier, Presidio with custom recognisers, and real personal data, which no
   benchmark here will ever use.
+
+### Repeat it
+
+```sh
+python3 -m venv venv && venv/bin/pip install -r bench/compare/requirements.txt
+go build -o ato ./cmd/ato
+mkdir unseen
+for r in "zulip/zulip b7268b4" "monicahq/monica bad0a31" "forem/forem 94f6b78"; do
+  set -- $r
+  git clone https://github.com/$1 unseen/$(basename $1) && git -C unseen/$(basename $1) checkout $2
+done
+venv/bin/python -I bench/compare/compare.py --ato ./ato --oss unseen --out results --seeds 101,102,103 --tools ato,presidio,scrubadub --forms
+```
+
+The raw results are `bench/compare/results/2026-12-28-unseen.json` and, for the earlier projects, `2026-12-28.json`.
