@@ -5,7 +5,7 @@
 
 # ATO
 
-Find EU personal data in code, test fixtures, logs and exports before it spreads. Every match is confirmed with the identifier's own rules (check digits, dates, lengths), so findings are few and real, and found values are never printed in reports.
+Find EU personal data in code, test fixtures, logs and exports before it spreads. National numbers, cards and bank accounts are confirmed with their own rules (check digits, dates, lengths), every finding says why it was reported, and found values are masked in reports.
 
 Open source under the [Apache License 2.0](LICENSE). A [Clause Eight](https://clauseeight.eu) tool, called pii-eu before 2.0.
 
@@ -16,7 +16,7 @@ app/config.yml
           brand prefix, length and Luhn check are valid; the word "card" is nearby
 
 tests/fixtures/users.json
-  14:12  medium  Romanian personal number (CNP)  •••••••••••••
+  14:12  high    Romanian personal number (CNP)  •••••••••••••
           date, county code and check digit are valid; the word "cnp" is nearby; in a test, fixture or example path
 
 2 findings in 2 files · 1284 files scanned
@@ -78,7 +78,7 @@ Findings appear as annotations on the pull request. pre-commit, GitLab and Bitbu
 | [CI and pre-commit](docs/CI.md) | GitHub Actions, pre-commit, GitLab, Bitbucket |
 | [How it decides](docs/HOW-IT-WORKS.md) | Validation, confidence and masking |
 | [Detectors](docs/DETECTORS.md) · [Coverage](docs/COVERAGE.md) | Every identifier, by country |
-| [Benchmarks](docs/BENCHMARKS.md) | Compared with other scanners |
+| [Benchmarks](docs/BENCHMARKS.md) | Compared with other scanners on projects ATO was not tuned on, and where it misses |
 | [Compatibility](docs/COMPATIBILITY.md) · [Upgrading from pii-eu](docs/UPGRADING.md) | What stays stable in 2.x |
 
 ## Contributing

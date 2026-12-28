@@ -100,7 +100,7 @@ def run_ato(binary: Path, folder: Path):
 
 # ---------------------------------------------------------------- scoring
 
-def score(labels: dict, total_lines: int, flagged: dict) -> dict:
+def score(labels: dict, total_lines: int, flagged: dict, neutral: set = frozenset()) -> dict:
     """labels: line key -> detector. flagged: line key -> list of entity types (per value)."""
     caught = {k for k in flagged if k in labels}
     alarms = {k: v for k, v in flagged.items() if k not in labels}
@@ -111,17 +111,19 @@ def score(labels: dict, total_lines: int, flagged: dict) -> dict:
             by_det[d][0] += 1
     alarm_values = sum(len(v) for v in alarms.values())
     real_values = sum(len(flagged[k]) for k in caught)
+    under_neutral = {"recall_neutral_name": len(caught & neutral) / len(neutral)} if neutral else {}
     return {
         "caught": len(caught), "values": len(labels), "recall": len(caught) / len(labels),
         "alarm_lines": len(alarms), "alarm_values": alarm_values, "clean_lines": total_lines - len(labels),
         "precision_lines": len(caught) / (len(caught) + len(alarms)) if caught or alarms else 0.0,
         "precision_values": real_values / (real_values + alarm_values) if real_values or alarm_values else 0.0,
         "alarm_types": Counter(t for v in alarms.values() for t in v).most_common(8),
-        "by_detector": {d: round(c / n, 3) for d, (c, n) in sorted(by_det.items())},
+        "by_detector": {d: round(c / n, 3) for d, (c, n) in sorted(by_det.items())}, **under_neutral,
     }
 
 
-def compare_lines(name: str, keys: list, lines: list[str], labels: dict, binary: Path, folder: Path, root_rel) -> dict:
+def compare_lines(name: str, keys: list, lines: list[str], labels: dict, binary: Path, folder: Path, root_rel,
+                  neutral: set = frozenset()) -> dict:
     """Runs every tool over the same lines. keys[i] is the label key of lines[i]; root_rel maps an ATO
     finding to its key."""
     out = {}
@@ -130,7 +132,7 @@ def compare_lines(name: str, keys: list, lines: list[str], labels: dict, binary:
     for f in findings:
         if f.get("kind", "value") == "value":
             flagged[root_rel(f)].append(f["detector"])
-    out["ato"] = {**score(labels, len(lines), flagged), "seconds": round(t, 2)}
+    out["ato"] = {**score(labels, len(lines), flagged, neutral), "seconds": round(t, 2)}
     for tool, runner in (("presidio", run_presidio), ("scrubadub", run_scrubadub)):
         if tool not in TOOLS:
             continue
@@ -138,7 +140,7 @@ def compare_lines(name: str, keys: list, lines: list[str], labels: dict, binary:
         flagged = defaultdict(list)
         for i, typ in hits:
             flagged[keys[i]].append(typ)
-        out[tool] = {**score(labels, len(lines), flagged), "seconds": round(t, 2)}
+        out[tool] = {**score(labels, len(lines), flagged, neutral), "seconds": round(t, 2)}
         print(f"  {name} {tool}: {out[tool]['caught']}/{out[tool]['values']} caught, "
               f"{out[tool]['alarm_lines']} alarm lines, {t:.1f} s", file=sys.stderr)
     print(f"  {name} ato: {out['ato']['caught']}/{out['ato']['values']} caught, "
@@ -179,6 +181,16 @@ def seeded_line(ext: str, key: str, value: str) -> str:
     }[ext]
 
 
+# Other ways a value is written, for --forms: data is not always a quoted value after a key.
+FORMS = {
+    "quoted after a key": None,  # seeded_line, the published form
+    "unquoted key=value": lambda k, v: f"{k}={v}",
+    "comment": lambda k, v: f"# {k} {v} fails, see the ticket",
+    "inside a longer string": lambda k, v: f'    raise_error("Record {k} {v} could not be loaded")',
+    "SQL row, several columns": lambda k, v: f"INSERT INTO people (id, {k}, active) VALUES (17, '{v}', 1);",
+}
+
+
 def app_log(r: random.Random, n: int) -> list[str]:
     """An application log of the kind real services write: request IDs, millisecond timestamps, durations,
     numeric user and order IDs."""
@@ -192,7 +204,9 @@ def app_log(r: random.Random, n: int) -> list[str]:
     return out
 
 
-def values_oss(binary: Path, oss: Path, seed: int, work: Path) -> tuple[dict, dict]:
+def values_oss(binary: Path, oss: Path, seed: int, work: Path, form: str = "quoted after a key") -> tuple[dict, dict]:
+    write = FORMS[form]
+    neutral = set()
     r = random.Random(seed)
     random.seed(seed)
     files = {}
@@ -229,12 +243,15 @@ def values_oss(binary: Path, oss: Path, seed: int, work: Path) -> tuple[dict, di
         body = list(files[rel])
         ext = Path(rel).suffix
         for pos, key, v in sorted(inserts.get(rel, []), key=lambda x: -x[0]):
-            body.insert(pos, seeded_line(ext, key, v["value"]) + "\x00" + v["detector"])
+            line = write(key, v["value"]) if write else seeded_line(ext, key, v["value"])
+            body.insert(pos, line + "\x00" + v["detector"] + "\x00" + ("neutral" if key in NEUTRAL else "keyword"))
         clean = []
         for i, l in enumerate(body, 1):
             if "\x00" in l:
-                l, det = l.split("\x00")
+                l, det, naming = l.split("\x00")
                 labels[(rel, i)] = det
+                if naming == "neutral":
+                    neutral.add((rel, i))
             clean.append(l)
             keys.append((rel, i))
             lines.append(l)
@@ -242,7 +259,7 @@ def values_oss(binary: Path, oss: Path, seed: int, work: Path) -> tuple[dict, di
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text("\n".join(clean) + "\n")
     meta["seeded_values"] = len(labels)
-    result = compare_lines(f"oss seed {seed}", keys, lines, labels, binary, folder, lambda f: (f["path"], f["line"]))
+    result = compare_lines(f"oss seed {seed}", keys, lines, labels, binary, folder, lambda f: (f["path"], f["line"]), neutral)
     return result, meta
 
 
@@ -405,6 +422,7 @@ def main() -> None:
     ap.add_argument("--oss", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--seeds", default="1,2,3")
+    ap.add_argument("--forms", action="store_true", help="also write the values in the other forms in FORMS")
     ap.add_argument("--tools", default=",".join(sorted(TOOLS)), help="comma-separated subset, e.g. ato for a quick run")
     a = ap.parse_args()
     TOOLS.intersection_update(a.tools.split(","))
@@ -423,6 +441,9 @@ def main() -> None:
     for s in seeds:
         res["synthetic"][s] = values_synthetic(a.ato, s, work)
         res["oss"][s], res["oss_meta"] = values_oss(a.ato, a.oss, s, work)
+        for form in FORMS if a.forms else ():
+            if FORMS[form]:
+                res.setdefault("oss_forms", {}).setdefault(form, {})[s] = values_oss(a.ato, a.oss, s, work, form)[0]
     if "hounddog" in TOOLS:
         res["sinks"] = sinks(a.ato, seeds[0], work)
     res["sinks_hard"] = sinks_hard(a.ato, work)
