@@ -36,3 +36,11 @@ NIP), and about 260 fake emails in tests (#274).
 - With every detector on, an unlabelled quoted eleven-digit value is often valid for several countries and is
   reported under one of them; the per-detector table counts that as a false positive for the others.
 - pii-eu stays behind Presidio on emails and on cards under ID-like names, by choice.
+
+## Note, 28 December 2026
+
+- The OIB is no longer in the list. It has a check digit but no date or letter, so one eleven-digit number in ten
+  passes it; it was removed on 31 October 2026, after the numbers above were published.
+- The 88.7% above was measured on the projects this rule was tuned on, before the OIB was removed. The same projects
+  now give 85.4%, and projects not used for tuning give 84.7%, or 71.3% when values are written without quotes.
+  See [BENCHMARKS.md](../BENCHMARKS.md#compared-with-other-scanners).
