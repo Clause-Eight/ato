@@ -25,6 +25,8 @@ type Report struct {
 // Options change how a report is written.
 type Options struct {
 	ShowValues bool
+	// All lists every finding in text output, which otherwise shows the first of each kind and counts the rest.
+	All bool
 }
 
 // Writer writes one format.

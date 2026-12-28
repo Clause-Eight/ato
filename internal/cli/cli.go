@@ -105,6 +105,7 @@ Scan flags:
   --no-git                 walk the folder instead of asking git for the file list
   --staged                 scan the staged version of staged files (for pre-commit hooks)
   --baseline FILE          baseline file (default: <path>/.ato-baseline.json)
+  --all                    list every finding in text output, not the first of each kind
   --show-values            print found values in full in text output (never in files)
   --max-rows N             read at most N rows of each CSV, TSV or JSON Lines file; 0 reads every row
                            (default: 100000)
@@ -325,7 +326,9 @@ func enabledCrossBorder(cfg config.Config, names []string) []string {
 }
 
 func runScan(args []string, stdout, stderr io.Writer) (int, error) {
-	f, root, err := parseScanFlags(args, stderr)
+	f, root, err := parseFlags("scan", args, stderr, func(fs *flag.FlagSet, f *scanFlags) {
+		fs.BoolVar(&f.all, "all", false, "")
+	})
 	if err != nil {
 		return 0, err
 	}
@@ -601,7 +604,8 @@ func atLeast(fs []domain.Finding, cfg config.Config) []domain.Finding {
 }
 
 func writeReport(f scanFlags, r report.Report, stdout io.Writer) error {
-	opts := report.Options{ShowValues: f.showValues && f.output == ""}
+	// A saved report is read later, without the command at hand to ask for the rest.
+	opts := report.Options{ShowValues: f.showValues && f.output == "", All: f.all || f.output != ""}
 	if f.output == "" {
 		if err := report.Write(f.format, stdout, r, opts); err != nil {
 			return usageError{err.Error()}

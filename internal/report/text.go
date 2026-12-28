@@ -2,25 +2,123 @@ package report
 
 import (
 	"fmt"
-	"github.com/Clause-Eight/ato/v2/internal/domain"
 	"io"
+	"sort"
 	"strings"
+
+	"github.com/Clause-Eight/ato/v2/internal/domain"
 )
 
 func init() { register("text", writeText) }
 
+// Without All, text output shows this many files of a kind and this many findings of it in each file.
+const (
+	maxTextFiles = 10
+	maxTextLines = 3
+)
+
+// findingGroup holds the findings of one kind at one confidence.
+type findingGroup struct {
+	title      string
+	confidence domain.Confidence
+	findings   []domain.Finding
+	files      int
+}
+
+// groups sorts findings by what matters: high confidence first, and within a confidence the kinds found least often,
+// so that a common one does not bury them. Findings of a kind keep their order.
+func groups(fs []domain.Finding) []*findingGroup {
+	type key struct {
+		title      string
+		confidence domain.Confidence
+	}
+	byKey := map[key]*findingGroup{}
+	var out []*findingGroup
+	for _, f := range fs {
+		k := key{f.Title(), f.Confidence}
+		g := byKey[k]
+		if g == nil {
+			g = &findingGroup{title: k.title, confidence: k.confidence}
+			byKey[k] = g
+			out = append(out, g)
+		}
+		g.findings = append(g.findings, f)
+	}
+	for _, g := range out {
+		// Findings in the same file are listed together, whatever order they came in.
+		sort.SliceStable(g.findings, func(i, j int) bool { return g.findings[i].Location.Path < g.findings[j].Location.Path })
+		g.files = countFiles(g.findings)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if a.confidence != b.confidence {
+			return a.confidence > b.confidence
+		}
+		if len(a.findings) != len(b.findings) {
+			return len(a.findings) < len(b.findings)
+		}
+		return a.title < b.title
+	})
+	return out
+}
+
+func (g *findingGroup) heading() string {
+	return fmt.Sprintf("%-6s  %s: %d in %s", g.confidence, g.title, len(g.findings), files(g.files))
+}
+
+// writeText starts with a summary by kind, lists the findings by kind, most certain first, and ends with the result,
+// which is what stays on the screen.
 func writeText(w io.Writer, r Report, opts Options) error {
 	var b strings.Builder
-	current := ""
-	files := 0
-	for _, f := range r.Findings {
-		if f.Location.Path != current {
-			if current != "" {
-				b.WriteString("\n")
+	gs := groups(r.Findings)
+	if len(gs) > 1 {
+		for _, g := range gs {
+			b.WriteString(g.heading() + "\n")
+		}
+		b.WriteString("\n")
+	}
+	left := 0
+	for _, g := range gs {
+		b.WriteString(g.heading() + "\n")
+		left += g.write(&b, opts)
+		b.WriteString("\n")
+	}
+	if left > 0 {
+		fmt.Fprintf(&b, "%d %s not listed; --all lists every one\n\n", left, plural(left, "finding", "findings"))
+	}
+	for _, l := range append(UnreadLines(r.Summary), SettingsLines(r.Summary)...) {
+		b.WriteString("ato: " + l + "\n")
+	}
+	b.WriteString(summaryLine(r, countFiles(r.Findings)) + "\n")
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+// write lists the findings of a group by file, a reason only when it differs from the one above, and returns how many
+// findings it left out.
+func (g *findingGroup) write(b *strings.Builder, opts Options) int {
+	left, seenFiles, inFile := 0, 0, 0
+	path, reasons := "", ""
+	more := func() {
+		if n := inFile - maxTextLines; n > 0 && !opts.All {
+			fmt.Fprintf(b, "    and %d more in this file\n", n)
+		}
+	}
+	for i, f := range g.findings {
+		if i == 0 || f.Location.Path != path {
+			if seenFiles <= maxTextFiles {
+				more()
 			}
-			current = f.Location.Path
-			files++
-			b.WriteString(current + "\n")
+			path, inFile = f.Location.Path, 0
+			seenFiles++
+			if opts.All || seenFiles <= maxTextFiles {
+				b.WriteString("  " + path + "\n")
+			}
+		}
+		inFile++
+		if !opts.All && (seenFiles > maxTextFiles || inFile > maxTextLines) {
+			left++
+			continue
 		}
 		value := f.Masked
 		if opts.ShowValues {
@@ -29,20 +127,21 @@ func writeText(w io.Writer, r Report, opts Options) error {
 		if f.ColumnName != "" {
 			value += fmt.Sprintf("  in column %q", f.ColumnName)
 		}
-		fmt.Fprintf(&b, "  %d:%d  %-6s  %s  %s\n", f.Location.Line, f.Location.Column, f.Confidence, f.Title(), value)
-		if len(f.Reasons) > 0 {
-			fmt.Fprintf(&b, "          %s\n", strings.Join(f.Reasons, "; "))
+		fmt.Fprintf(b, "    %d:%d  %s\n", f.Location.Line, f.Location.Column, value)
+		if why := strings.Join(f.Reasons, "; "); why != reasons {
+			reasons = why
+			if why != "" {
+				fmt.Fprintf(b, "          %s\n", why)
+			}
 		}
 	}
-	if len(r.Findings) > 0 {
-		b.WriteString("\n")
+	if seenFiles <= maxTextFiles {
+		more()
 	}
-	b.WriteString(summaryLine(r, files) + "\n")
-	for _, l := range append(UnreadLines(r.Summary), SettingsLines(r.Summary)...) {
-		b.WriteString("ato: " + l + "\n")
+	if n := g.files - maxTextFiles; n > 0 && !opts.All {
+		fmt.Fprintf(b, "  and %d more %s\n", n, plural(n, "file", "files"))
 	}
-	_, err := io.WriteString(w, b.String())
-	return err
+	return left
 }
 
 func summaryLine(r Report, files int) string {

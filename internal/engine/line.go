@@ -644,13 +644,36 @@ func keyword(lower string, words []string) string {
 				break
 			}
 			i += from
-			if wordBreak(lower, i, i+len(w)) {
+			if wordBreak(lower, i, i+len(w)) && !(w == "ico" && fileType(lower, i, i+len(w))) {
 				return w
 			}
 			from = i + 1
 		}
 	}
 	return ""
+}
+
+// imageTypes are the file types ico is listed with.
+var imageTypes = regexp.MustCompile(`\b(?:png|jpe?g|gif|svg|webp|bmp|css|woff2?)\b`)
+
+// fileType reports whether "ico" at s[start:end] is the icon file type and not the Czech and Slovak company number
+// (IČO): the ending of a file name, one of several types, or part of a media type. customer.ico = is a field.
+func fileType(s string, start, end int) bool {
+	line := s[strings.LastIndexByte(s[:start], '\n')+1:]
+	if i := strings.IndexByte(line, '\n'); i >= 0 {
+		line = line[:i]
+	}
+	if imageTypes.MatchString(line) {
+		return true
+	}
+	before, after := s[:start], strings.TrimLeft(s[end:], " \t\"'`]")
+	switch {
+	case strings.HasSuffix(before, "|") || strings.HasPrefix(after, "|") || strings.HasSuffix(before, "/"):
+		return true
+	case strings.HasSuffix(before, "."):
+		return !strings.HasPrefix(after, "=") && !strings.HasPrefix(after, ":")
+	}
+	return false
 }
 
 func wordBreak(s string, start, end int) bool {
