@@ -136,7 +136,9 @@ These changes were planned for the next 1.x release and ship in 2.0.0, next to t
   off by default `gb-utr`, `gb-upn`, `no-kontonr`, `rf-creditor-reference` and `ch-qr-reference`. Values that were
   not reported before may now be reported.
 
-## Changed in the next 2.x release
+## Changed in 2.1
+
+What to do about each: [Upgrading](UPGRADING.md#from-20-to-21).
 
 - Exit code `3` in more cases, and in more commands: see [ADR 17](adr/0017-say-what-was-not-looked-at.md) and
   [Configuration](CONFIGURATION.md#exit-codes). `ato baseline` still writes its file, `ato fix` its changes and
@@ -149,6 +151,9 @@ These changes were planned for the next 1.x release and ship in 2.0.0, next to t
   tar files under any name, `.jar`, `.war` and `.ear` files, folders git ignores and linked folders when given as the
   path, keys of JSON Lines objects, first rows of CSV files without a header, and values in file and folder names.
 - A path, column or key that holds a value is printed masked.
+- Text output starts with a summary by kind, high confidence first, and lists at most 10 files of a kind and 3 findings
+  in each file; the new flag `--all` of `ato scan` lists every one. The other formats list every finding, as before.
+- More published test cards and example IBANs are recognised, and reported at low confidence.
 - The GitHub Action fails when something was not read, also with `fail-on-findings: "false"`; the new input
   `allow-partial` turns that off for files not read in full.
 

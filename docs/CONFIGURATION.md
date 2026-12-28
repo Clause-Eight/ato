@@ -14,8 +14,11 @@ Everything ATO can be told: command-line flags, the `.ato.toml` file, exit codes
 | `--staged` | scan the staged version of staged files |
 | `--baseline FILE` | baseline file (default `.ato-baseline.json` in the scanned folder) |
 | `--no-git` | walk the folder instead of asking git (inside a work tree, `.gitignore` is honoured) |
+| `--all` | list every finding in the text output, instead of at most 10 files of each kind and 3 findings in each file. In `ato fix` the same option means something else: also replace values outside test, fixture and example paths |
 | `--show-values` | print found values on screen; never in JSON, SARIF or files |
 | `--max-rows N` | read at most N rows of each CSV, TSV or JSON Lines file (default 100000); `0` reads every row |
+| `--allow-partial` | do not exit `3` for files that were not read in full, or when nothing was scanned; see [Exit codes](#exit-codes) |
+| `--config FILE` | settings file (default `.ato.toml` in the scanned folder) |
 | `--image FILE` | scan a saved container image instead of a path |
 
 ## Exit codes
@@ -25,9 +28,11 @@ Everything ATO can be told: command-line flags, the `.ato.toml` file, exit codes
 | `0` | Nothing found, and everything that may hold personal data was read |
 | `1` | Findings |
 | `2` | Usage or settings error |
-| `3` | The scan is incomplete: something was not read, or nothing was scanned |
+| `3` | No findings, but the scan is incomplete: something was not read, or nothing was scanned |
 
-`3` covers files and folders that cannot be opened, data files cut at `max_rows`, files over a size or archive limit, document and database formats ATO does not open (such as `.xlsx`, `.pdf` or `.sqlite3`), a git repository inside the scanned one, a link that leads out of the folder, and a scan that matched no file. Each is listed with the reason. `--allow-partial` (or `allow_partial = true`) keeps the exit code at `0` or `1`, except for files and folders that cannot be opened. With `--staged`, a commit without files to scan exits `0`.
+`3` covers files and folders that cannot be opened, data files cut at `max_rows`, files over a size or archive limit, document and database formats ATO does not open (such as `.xlsx`, `.pdf` or `.sqlite3`), a git repository inside the scanned one, a link that leads out of the folder, and a scan that matched no file. Each is listed with the reason. `--allow-partial` (or `allow_partial = true`) keeps the exit code at `0` or `1`, except for files and folders that cannot be opened. `ato baseline`, `ato fix`, `ato inventory` and `ato map` also exit `3` when something was not read, and accept the same option.
+
+To turn a `3` into a `0`, leave out what does not need a scan (`exclude = ["**/*.pdf"]`), scan a repository inside this one on its own, or raise the limit. Use `allow_partial` last: it accepts every file that is not read, also the next one. The report still names them. With `--staged`, a commit without files to scan exits `0`.
 
 Every report ends with what the scan did not look at: the files not read, the settings file used, detectors switched off, patterns and how many files they left out, what git ignores, and how many findings are below the minimum confidence. In JSON this is `summary.complete` and `summary.settings`; in SARIF, the notifications of the run; in Code Quality, issues of severity `info`.
 
@@ -70,4 +75,4 @@ SAMPLE_IBAN = "RO49AAAA1B31007593840000"  # ato:ignore documented example from t
 
 ## Baselines
 
-`ato baseline` records what is found today in `.ato-baseline.json`; later scans report only new findings. Commit the file. Use `--baseline FILE` to keep it elsewhere.
+`ato baseline` records what is found today, low confidence included, in `.ato-baseline.json`; later scans report only new findings. Commit the file. Use `--baseline FILE` to keep it elsewhere.

@@ -17,6 +17,8 @@ Needs Go 1.24 or later.
 go install github.com/Clause-Eight/ato/v2/cmd/ato@latest
 ```
 
+Installed this way, 2.0.2 calls itself `ato dev`. `go version -m "$(which ato)"` shows the release.
+
 The program lands in `$(go env GOPATH)/bin` (usually `~/go/bin`). If `ato` is not found, add that folder to your `PATH`:
 
 ```bash
@@ -50,4 +52,6 @@ ato version
 ato scan .
 ```
 
-Coming from pii-eu 1.x? See [UPGRADING.md](UPGRADING.md).
+`ato scan` exits with `3` when it could not read everything; the last lines of the report name what it left out ([exit codes](CONFIGURATION.md#exit-codes)).
+
+Coming from 2.0 or from pii-eu 1.x? See [UPGRADING.md](UPGRADING.md).
