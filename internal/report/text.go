@@ -77,14 +77,14 @@ func writeText(w io.Writer, r Report, opts Options) error {
 		}
 		b.WriteString("\n")
 	}
-	left := 0
+	var left []domain.Finding
 	for _, g := range gs {
 		b.WriteString(g.heading() + "\n")
-		left += g.write(&b, opts)
+		left = append(left, g.write(&b, opts)...)
 		b.WriteString("\n")
 	}
-	if left > 0 {
-		fmt.Fprintf(&b, "%d %s not listed; --all lists every one\n\n", left, plural(left, "finding", "findings"))
+	if n := len(left); n > 0 {
+		fmt.Fprintf(&b, "%d %s not listed%s; --all lists every one\n\n", n, plural(n, "finding", "findings"), Sensitive(left))
 	}
 	for _, l := range append(UnreadLines(r.Summary), SettingsLines(r.Summary)...) {
 		b.WriteString("ato: " + l + "\n")
@@ -94,14 +94,50 @@ func writeText(w io.Writer, r Report, opts Options) error {
 	return err
 }
 
-// write lists the findings of a group by file, a reason only when it differs from the one above, and returns how many
+// Sensitive names the special-category data and the national numbers among findings that are not listed, so that a count
+// never stands for them without saying so.
+func Sensitive(fs []domain.Finding) string {
+	has := map[string]bool{}
+	for _, f := range fs {
+		if f.Special != "" {
+			has[specialWords(string(f.Special))] = true
+		}
+		if f.National || f.Category == domain.CategoryIdentifier {
+			has["national numbers"] = true
+		}
+	}
+	if len(has) == 0 {
+		return ""
+	}
+	var kinds []string
+	for _, s := range domain.Protected {
+		if w := specialWords(string(s)); has[w] {
+			kinds = append(kinds, w)
+		}
+	}
+	if has["national numbers"] {
+		kinds = append(kinds, "national numbers")
+	}
+	return ", with " + joinAnd(kinds) + " among them"
+}
+
+// sensitive is Sensitive for findings of a group, whose heading already says what a value is.
+func (g *findingGroup) sensitive(fs []domain.Finding) string {
+	if g.findings[0].Kind == domain.KindValue {
+		return ""
+	}
+	return Sensitive(fs)
+}
+
+// write lists the findings of a group by file, a reason only when it differs from the one above, and returns the
 // findings it left out.
-func (g *findingGroup) write(b *strings.Builder, opts Options) int {
-	left, seenFiles, inFile := 0, 0, 0
+func (g *findingGroup) write(b *strings.Builder, opts Options) []domain.Finding {
+	var left, elsewhere []domain.Finding
+	seenFiles, inFile := 0, 0
 	path, reasons := "", ""
 	more := func() {
 		if n := inFile - maxTextLines; n > 0 && !opts.All {
-			fmt.Fprintf(b, "    and %d more in this file\n", n)
+			fmt.Fprintf(b, "    and %d more in this file%s\n", n, g.sensitive(left[len(left)-n:]))
 		}
 	}
 	for i, f := range g.findings {
@@ -117,7 +153,10 @@ func (g *findingGroup) write(b *strings.Builder, opts Options) int {
 		}
 		inFile++
 		if !opts.All && (seenFiles > maxTextFiles || inFile > maxTextLines) {
-			left++
+			left = append(left, f)
+			if seenFiles > maxTextFiles {
+				elsewhere = append(elsewhere, f)
+			}
 			continue
 		}
 		value := f.Masked
@@ -139,7 +178,7 @@ func (g *findingGroup) write(b *strings.Builder, opts Options) int {
 		more()
 	}
 	if n := g.files - maxTextFiles; n > 0 && !opts.All {
-		fmt.Fprintf(b, "  and %d more %s\n", n, plural(n, "file", "files"))
+		fmt.Fprintf(b, "  and %d more %s%s\n", n, plural(n, "file", "files"), g.sensitive(elsewhere))
 	}
 	return left
 }

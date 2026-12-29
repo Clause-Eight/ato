@@ -105,7 +105,7 @@ func List(root string, opts Options) (Listing, error) {
 		case errors.Is(err, fs.ErrNotExist):
 			// Deleted from the working copy and still in git's index.
 		case err != nil:
-			l.Unreadable = append(l.Unreadable, domain.Skipped{Path: rel, Reason: reasonOf(err)})
+			l.Unreadable = append(l.Unreadable, domain.Skipped{Path: rel, Reason: Reason(err)})
 		case st.IsDir() || nested:
 			if names, err := os.ReadDir(abs); err == nil && len(names) == 0 {
 				skip("a git submodule that is not checked out", false)
@@ -152,7 +152,8 @@ func linkReason(root, abs string) (string, bool) {
 }
 
 // reasonOf is an error without its path, which is printed next to it.
-func reasonOf(err error) string {
+// Reason is what went wrong, without the path that the error repeats: a report names the file itself.
+func Reason(err error) string {
 	var pe *fs.PathError
 	if errors.As(err, &pe) {
 		return pe.Err.Error()
@@ -313,7 +314,7 @@ func walkFiles(root string) (Listing, []string, error) {
 			if path == top {
 				return err
 			}
-			l.Unreadable = append(l.Unreadable, domain.Skipped{Path: filepath.ToSlash(rel), Reason: "cannot open the folder: " + reasonOf(err)})
+			l.Unreadable = append(l.Unreadable, domain.Skipped{Path: filepath.ToSlash(rel), Reason: "cannot open the folder: " + Reason(err)})
 			return nil
 		}
 		if d.IsDir() {

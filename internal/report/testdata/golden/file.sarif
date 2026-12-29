@@ -133,7 +133,7 @@
             {
               "level": "note",
               "message": {
-                "text": "allow_partial is set, so files not read in full do not change the exit code"
+                "text": "files not read in full do not change the exit code, because allow_partial is set"
               }
             }
           ]

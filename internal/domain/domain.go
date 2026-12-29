@@ -73,7 +73,9 @@ type Finding struct {
 	Sample     bool
 	TestPath   bool
 	// Keyword is true when the identifier's own name or keyword was found next to the value.
-	Keyword     bool
+	Keyword bool
+	// National is true for a number a country gives a person: a personal, tax, insurance or identity document number.
+	National    bool
 	Fingerprint string
 	Ignored     bool
 	// LegacyIgnore is true when the ignore comment used the deprecated pii-eu:ignore form.
@@ -152,6 +154,8 @@ type Settings struct {
 	MinConfidence    Confidence
 	// BelowThreshold counts the findings left out because their confidence is below the minimum.
 	BelowThreshold int
+	// BelowSensitive names the special-category data and national numbers among them, for people to read.
+	BelowSensitive string
 }
 
 // Skipped is a file that was not scanned, with the reason.

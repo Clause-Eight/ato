@@ -214,6 +214,8 @@ func TestNothingScannedIsNotClean(t *testing.T) {
 			t.Errorf("%s calls an empty scan clean:\n%s", format, out)
 		}
 	}
+	code, out, _ := run("scan", "--no-git", "--allow-partial", "--include", "scr/**", dir)
+	expect(t, "--allow-partial", ExitIncomplete, code, out, "Nothing was scanned")
 	code, out, errOut := run("scan", "--no-git", "--include", "[", dir)
 	expect(t, "an unclosed bracket", ExitUsage, code, out+errOut, "[")
 	next := folder(t, map[string]string{"app/[id]/page.tsx": "nothing\n"})
@@ -369,5 +371,45 @@ func TestMapDecisionsAreNotRepeated(t *testing.T) {
 	_, out, _ = run("map", "--no-git", "--format", "json", folder(t, files))
 	if err := json.Unmarshal([]byte(out), &doc); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestFileAttributesFromMacOSAreSkipped(t *testing.T) {
+	cnp := values(t, "ro-cnp", 1)[0]
+	attributes := append([]byte{0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00}, make([]byte, 120)...)
+	mac := folder(t, map[string]string{"a.tar": string(tarBytes(t, map[string][]byte{
+		"._1.txt": attributes, "1.txt": []byte("nothing\n")}, "._1.txt", "1.txt"))})
+	code, out, _ := run("scan", "--no-git", mac)
+	expect(t, "an archive made on a Mac", ExitClean, code, out, "1 file scanned")
+	if !strings.Contains(out, "1 skipped") {
+		t.Errorf("not counted:\n%s", out)
+	}
+
+	// Only the name matches: the file is read, or named when it cannot be.
+	other := folder(t, map[string]string{"a.tar": string(tarBytes(t, map[string][]byte{
+		"._1.txt": []byte("cnp: " + cnp + "\n"), "._2.txt": append([]byte{1}, attributes...)}, "._1.txt", "._2.txt"))})
+	code, out, _ = run("scan", "--no-git", other)
+	expect(t, "a text file named ._1.txt", ExitFindings, code, out, "._2.txt")
+	if !strings.Contains(out, "._1.txt") {
+		t.Errorf("not scanned:\n%s", out)
+	}
+}
+
+func TestMistypedOptionPrintsTheErrorOnly(t *testing.T) {
+	code, out, errOut := run("scan", "--formt", "json", ".")
+	expect(t, "a mistyped option", ExitUsage, code, out+errOut, "formt")
+	if n := strings.Count(errOut, "\n"); n > 2 {
+		t.Errorf("%d lines instead of the error:\n%s", n, errOut)
+	}
+	code, out, errOut = run("scan", "-h")
+	expect(t, "-h", ExitClean, code, out+errOut, "Scan flags:")
+}
+
+func TestModuleVersion(t *testing.T) {
+	for v, want := range map[string]string{"v2.0.2": "2.0.2", "v2.1.0-rc.1": "2.1.0-rc.1", "": "dev", "(devel)": "dev",
+		"v2.0.3-0.20261228101112-961b6e1aabbc": "dev", "v2.0.2+dirty": "dev"} {
+		if got := moduleVersion(v); got != want {
+			t.Errorf("%q: %q, want %q", v, got, want)
+		}
 	}
 }

@@ -69,17 +69,17 @@ func runFix(args []string, stdout, stderr io.Writer) (int, error) {
 
 	var files []fix.File
 	var onDisk []string
-	masked := engine.MaskNames(enabledDetectors(cfg))
+	masker := namesMasker(cfg)
 	res.Summary.Settings = settingsInUse(f, cfg, root)
-	summary := res.MaskNames(enabledDetectors(cfg)).Summary
+	summary := engine.Mask(masker, res.Summary)
 	for _, p := range paths {
 		data, err := os.ReadFile(diskPath(root, p))
 		if err != nil {
-			summary.Unreadable = append(summary.Unreadable, domain.Skipped{Path: masked(p), Reason: "it could not be opened"})
+			summary.Unreadable = append(summary.Unreadable, domain.Skipped{Path: masker.Text(p), Reason: "it could not be opened"})
 			continue
 		}
 		onDisk = append(onDisk, diskPath(root, p))
-		files = append(files, fix.File{Path: masked(p), Content: data, Replace: byPath[p], All: everything[p]})
+		files = append(files, fix.File{Path: masker.Text(p), Content: data, Replace: byPath[p], All: everything[p]})
 	}
 
 	var replaced, changedFiles, unmarked, stale, unfixable int
@@ -97,7 +97,7 @@ func runFix(args []string, stdout, stderr io.Writer) (int, error) {
 			}
 		}
 		if f.dryRun {
-			fmt.Fprint(stdout, o.Diff)
+			fmt.Fprint(stdout, masker.Lines(o.Diff))
 			continue
 		}
 		if err := writeKeepingMode(onDisk[i], o.Content); err != nil {

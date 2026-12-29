@@ -90,38 +90,23 @@ func expiryContext(a Around) Fit {
 	return cardInRecord(a.Record)
 }
 
-// recordCards finds card numbers the way the card detector does, longest first.
-var recordCards = func() *regexp.Regexp {
+// recordCards finds card numbers the way the card detector does.
+var recordCards = func() Detector {
 	re := regexp.MustCompile(cardPattern.String())
 	re.Longest()
-	return re
+	return Detector{Pattern: re, Normalize: DigitsOnly, Validate: func(s string) bool { return CardBrand(s) != "" }, TrimGroups: true}
 }()
 
 // cardInRecord says whether text holds a valid card number: Fits for a real one, FitsSample when every one is
 // a published test number or carries the synthetic mark of ato fix.
 func cardInRecord(text string) Fit {
 	fit := Unfit
-	for _, loc := range recordCards.FindAllStringIndex(text, -1) {
-		start, end := loc[0], loc[1]
-		if start > 0 && isASCIIAlnum(text[start-1]) {
-			continue
+	for _, v := range recordCards.Values(text) {
+		card := text[v[0]:v[1]]
+		if !sampleCards[DigitsOnly(card)] && !Synthetic(card) {
+			return Fits
 		}
-		for end > start {
-			if end == len(text) || !isASCIIAlnum(text[end]) {
-				if v := DigitsOnly(text[start:end]); CardBrand(v) != "" {
-					if !sampleCards[v] && !Synthetic(text[start:end]) {
-						return Fits
-					}
-					fit = FitsSample
-					break
-				}
-			}
-			cut := strings.LastIndexAny(text[start:end], " -")
-			if cut <= 0 {
-				break
-			}
-			end = start + cut
-		}
+		fit = FitsSample
 	}
 	return fit
 }

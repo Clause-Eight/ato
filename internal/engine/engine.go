@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -98,7 +100,7 @@ type batch struct {
 func (b *batch) add(rel string, fr fileResult, skip *domain.Skipped, err error) {
 	switch {
 	case err != nil && !walk.IsLimit(err):
-		b.unreadable = append(b.unreadable, domain.Skipped{Path: rel, Reason: err.Error()})
+		b.unreadable = append(b.unreadable, domain.Skipped{Path: rel, Reason: walk.Reason(err)})
 	case skip != nil:
 		b.skipped = append(b.skipped, *skip)
 	default:
@@ -300,6 +302,9 @@ func scanFile(f walk.File, req Request) batch {
 func scanContent(rel string, content io.Reader, req Request) (fileResult, *domain.Skipped, error) {
 	r := bufio.NewReaderSize(content, 64<<10)
 	head, _ := r.Peek(headSize)
+	if appleDouble(rel, head) {
+		return fileResult{}, &domain.Skipped{Path: rel, Reason: "file attributes added by macOS"}, nil
+	}
 	if format := binaryFormat(rel, head, req); format != "" {
 		return scanBinary(format, rel, r, req)
 	}
@@ -326,7 +331,7 @@ func scanContent(rel string, content io.Reader, req Request) (fileResult, *domai
 		tr, err := scanText(rel, r, req.Detectors, textOptions{maxRows: req.MaxRows, records: req.Records})
 		fr := fileResult{findings: tr.all(req)}
 		if tr.sampled {
-			fr.sampled = &domain.Skipped{Path: rel, Reason: fmt.Sprintf("only the first %d rows were read (max_rows)", req.MaxRows), NotRead: true}
+			fr.sampled = &domain.Skipped{Path: rel, Reason: rowsRead(req.MaxRows), NotRead: true}
 		}
 		if wantFields {
 			fr.entries, fr.schema = classifyFields(tr.fields), len(tr.fields) > 0
@@ -376,6 +381,19 @@ func scanContent(rel string, content io.Reader, req Request) (fileResult, *domai
 	return fr, nil, err
 }
 
+// appleDouble reports whether a file holds the attributes of the file it is named after, as macOS writes them beside it
+// in archives and on foreign disks: ._name, starting with the format's own mark. Another file named so is read.
+func appleDouble(rel string, head []byte) bool {
+	return strings.HasPrefix(path.Base(rel), "._") && bytes.HasPrefix(head, []byte{0x00, 0x05, 0x16, 0x07})
+}
+
+func rowsRead(n int) string {
+	if n == 1 {
+		return "only the first row was read (max_rows)"
+	}
+	return fmt.Sprintf("only the first %d rows were read (max_rows)", n)
+}
+
 // ScanReader scans text line by line. path is used for locations, for recognising test folders and for
 // reading data files and SQL dumps by column.
 func ScanReader(path string, r io.Reader, dets []detectors.Detector) ([]domain.Finding, error) {
@@ -422,7 +440,8 @@ func scanText(path string, r io.Reader, dets []detectors.Detector, opt textOptio
 	}
 	recs := newRecordScanner(path, opt.records)
 	lines := &lineReader{r: br}
-	rows, continued, above := 0, false, ""
+	// seam is the end of the piece before, for a value that lies across the cut.
+	rows, continued, above, seam := 0, false, "", ""
 	for lineNo := 1; ; {
 		line, more, err := lines.next()
 		if len(line) > 0 || err == nil {
@@ -451,6 +470,11 @@ func scanText(path string, r io.Reader, dets []detectors.Detector, opt textOptio
 				fs[i].Span.Start += ctx.offset
 				fs[i].Span.End += ctx.offset
 			}
+			if continued {
+				if over := acrossCut(ctx, seam, dets, &above); len(over) > 0 {
+					res.findings, fs = withoutParts(res.findings, over), append(over, withoutParts(fs, over)...)
+				}
+			}
 			res.findings = append(res.findings, fs...)
 			if recs != nil {
 				res.findings = append(res.findings, recs.line(ctx)...)
@@ -465,6 +489,7 @@ func scanText(path string, r io.Reader, dets []detectors.Detector, opt textOptio
 			ctx.above = append(ctx.above, line[max(0, len(line)-aboveBytes):])
 		}
 		if continued = more; more {
+			seam = line[runeStart(line, len(line)-seamReach):]
 			ctx.offset += len(line)
 			ctx.columns += utf8.RuneCountInString(line)
 			ctx.ignoreAbove = &above
@@ -501,6 +526,44 @@ func previousBytes(more bool) int {
 		return 256
 	}
 	return maxLine
+}
+
+// seamReach is how much text on each side of a cut is read again as one: longer than any value written with separators,
+// since a cut never falls inside a word.
+const seamReach = 4 << 10
+
+// acrossCut finds the values that lie across the cut between two pieces of a line: before is the end of the first piece,
+// ctx the second.
+func acrossCut(ctx lineContext, before string, dets []detectors.Detector, ignoreAbove *string) []domain.Finding {
+	after := ctx.line[:runeStart(ctx.line, min(len(ctx.line), seamReach))]
+	joined := lineContext{path: ctx.path, testPath: ctx.testPath, number: ctx.number, line: before + after, above: ctx.above, ignoreAbove: ignoreAbove}
+	var out []domain.Finding
+	for _, f := range scanLine(joined, dets) {
+		if f.Span.Start >= len(before) || f.Span.End <= len(before) {
+			continue
+		}
+		f.Location.Column += ctx.columns - utf8.RuneCountInString(before)
+		f.Span.Start += ctx.offset - len(before)
+		f.Span.End += ctx.offset - len(before)
+		out = append(out, f)
+	}
+	return out
+}
+
+// withoutParts drops the values that are a part of one found across a cut. Only the last findings can be.
+func withoutParts(fs, over []domain.Finding) []domain.Finding {
+	return slices.DeleteFunc(fs, func(f domain.Finding) bool {
+		return f.Kind == domain.KindValue && slices.ContainsFunc(over, func(o domain.Finding) bool {
+			return f.Location.Line == o.Location.Line && f.Span.Start < o.Span.End && o.Span.Start < f.Span.End
+		})
+	})
+}
+
+// runeStart is the first character boundary at or after i.
+func runeStart(s string, i int) int {
+	for i = max(i, 0); i < len(s) && !utf8.RuneStart(s[i]); i++ {
+	}
+	return i
 }
 
 func sortFindings(fs []domain.Finding) {

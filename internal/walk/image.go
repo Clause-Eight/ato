@@ -253,7 +253,7 @@ func (img *Image) VisitLayer(i int, fn VisitFunc) Outcome {
 	rel := img.Rel + "!/" + l.ID
 	v := &visitor{fn: fn, exc: img.exc, maxFile: img.opts.MaxFileSize, budget: img.budget}
 	if err := img.layer(v, l, rel); err != nil {
-		v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: err.Error()})
+		v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: Reason(err)})
 	}
 	return v.out
 }

@@ -18,9 +18,9 @@ and the data map said "no erasure" where it had only found no code it understand
 2. What can be read is read: UTF-16 text, text with stray NUL bytes, lines of any length, gzip and tar files under any
    name, `.jar`, `.war` and `.ear` files, a folder that git ignores or a link when it is the path given.
 3. What cannot be read is listed and exits `3`, as in ADR 8. A link or submodule with nothing to read behind it is
-   listed and does not.
+   listed and does not, nor do the `._` files with file attributes that macOS adds to archives.
 4. A scan that scanned no file says "Nothing was scanned" and exits `3`. `--staged` is the exception: a commit without
-   files to scan exits `0`.
+   files to scan exits `0`. `allow_partial` does not change this: it accepts files read in part, not an empty scan.
 5. An ignore comment covers its own line. It covers the next line only when it stands alone on its line. Before, a
    comment after one value also hid the value below it.
 6. A value in a name is personal data. Paths, column names and keys are checked like content; a value in one is
@@ -31,7 +31,7 @@ and the data map said "no erasure" where it had only found no code it understand
 ## Compatibility
 
 As in ADR 8, more cases of exit code `3` correct what `3` was meant to say. `allow_partial` keeps `0` for all of them
-except files and folders that cannot be opened. Point 5 can bring back a finding that a neighbour's comment hid. The
+except files and folders that cannot be opened and scans that looked at no file. Point 5 can bring back a finding that a neighbour's comment hid. The
 JSON formats only gain fields. Fingerprints and baselines keep working.
 
 ## Consequences

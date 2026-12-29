@@ -20,5 +20,5 @@ ato: not scanned, excluded by vendor/: 12 files
 ato: not scanned, not matched by include src/**: 1 file
 ato: not scanned, git ignores them: node_modules/, dist/, .env and 1 more (--no-git scans them)
 ato: not shown: 3 findings below high confidence (--min-confidence low shows all)
-ato: allow_partial is set, so files not read in full do not change the exit code
+ato: files not read in full do not change the exit code, because allow_partial is set
 2 findings in 2 files · 7 files scanned · 1 skipped · 1 unreadable · 1 not read in full

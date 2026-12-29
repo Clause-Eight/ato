@@ -4,6 +4,7 @@ package detectors
 import (
 	"regexp"
 	"regexp/syntax"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -67,6 +68,14 @@ type Detector struct {
 	// detector's own name. Both are set when the registry is read.
 	OwnWords   []string
 	MatchWords []string
+}
+
+// National reports whether the detector finds a number a country gives a person: a personal, tax, insurance or identity
+// document number.
+func (d Detector) National() bool {
+	return d.Country != domain.CrossBorder && slices.ContainsFunc(d.Concepts, func(c Concept) bool {
+		return c == NationalID || c == TaxID || c == SocialSecurity || c == HealthInsurance || c == IDCard || c == Passport
+	})
 }
 
 // Around is the text around a candidate. Before and After are the rest of its line, or of its cell in a file

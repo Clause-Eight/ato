@@ -122,7 +122,7 @@ func VisitArchive(rel string, r io.Reader, opts Options, fn VisitFunc) (Outcome,
 	}
 	v := &visitor{fn: fn, exc: exc, maxFile: opts.MaxFileSize, budget: newBudget(opts.Limits)}
 	if err := v.archive(rel, path.Base(rel), r, 1); err != nil {
-		v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: err.Error()})
+		v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: Reason(err)})
 	}
 	return v.out, nil
 }
@@ -251,7 +251,7 @@ func (v *visitor) zip(rel string, r io.Reader, depth int) error {
 		}
 		rc, err := f.Open()
 		if err != nil {
-			v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: member, Reason: "cannot open: " + err.Error()})
+			v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: member, Reason: "cannot open: " + Reason(err)})
 			continue
 		}
 		err = v.entry(member, name, counted{rc, v.budget}, int64(f.UncompressedSize64), depth)
@@ -274,7 +274,7 @@ func (v *visitor) entry(rel, name string, r io.Reader, size int64, depth int) er
 		}
 		err := v.archive(rel, path.Base(name), r, depth+1)
 		if err != nil && !IsLimit(err) {
-			v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: err.Error()})
+			v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: Reason(err)})
 			return nil
 		}
 		return err
@@ -307,7 +307,7 @@ func (v *visitor) readError(rel string, err error) error {
 	if IsLimit(err) {
 		return err
 	}
-	v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: "read error: " + err.Error()})
+	v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: "read error: " + Reason(err)})
 	return nil
 }
 

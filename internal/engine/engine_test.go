@@ -51,8 +51,14 @@ func TestBoundariesRejectLongerTokens(t *testing.T) {
 	if fs := scan(t, "a.txt", "x1234567 12345677 ID1234567\n"); len(fs) != 0 {
 		t.Fatalf("expected none, got %+v", fs)
 	}
-	if fs := scan(t, "a.txt", "x = 3.1234567 and 1234567.5 and 1,1234567 and {-1234567, -1234567}\n"); len(fs) != 0 {
+	if fs := scan(t, "a.txt", "x = 3.1234567 and 1234567.5 and {-1234567, -1234567}\n"); len(fs) != 0 {
 		t.Fatalf("digits of a decimal number are not values: %+v", fs)
+	}
+	if fs := scan(t, "a.txt", "1,1234567\n1234567,1\n"); len(fs) != 2 {
+		t.Fatalf("a comma separates values: %+v", fs)
+	}
+	if fs := scan(t, "a.csv", "a;b\n1,1234567;x\n1234567,1;x\n"); len(fs) != 0 {
+		t.Fatalf("a cell with a decimal comma is a number: %+v", fs)
 	}
 	if fs := scan(t, "a.txt", "end of sentence 1234567. Next, 1234567, done\n"); len(fs) != 2 {
 		t.Fatalf("a full stop or comma after a value is a boundary: %+v", fs)

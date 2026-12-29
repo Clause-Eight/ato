@@ -106,10 +106,10 @@ func SettingsLines(s domain.Summary) []string {
 		add("not scanned, git ignores them: %s (--no-git scans them)", names)
 	}
 	if t.BelowThreshold > 0 {
-		add("not shown: %d %s below %s confidence (--min-confidence low shows all)", t.BelowThreshold, plural(t.BelowThreshold, "finding", "findings"), t.MinConfidence)
+		add("not shown: %d %s below %s confidence%s (--min-confidence low shows all)", t.BelowThreshold, plural(t.BelowThreshold, "finding", "findings"), t.MinConfidence, t.BelowSensitive)
 	}
 	if t.AllowPartial && len(NotRead(s)) > 0 {
-		add("allow_partial is set, so files not read in full do not change the exit code")
+		add("files not read in full do not change the exit code, because allow_partial is set")
 	}
 	return out
 }

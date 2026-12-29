@@ -24,7 +24,9 @@ type lineContext struct {
 	// offset and columns are the bytes and characters of the line before this piece of it, and ignoreAbove the line
 	// before, whose ignore comment covers every piece. They are unset for a line scanned whole.
 	offset, columns int
-	ignoreAbove     *string
+	// name is set for a name or a message, where a word such as "at" says nothing about the number beside it.
+	name        bool
+	ignoreAbove *string
 	// tail is the text after the first piece that a fingerprint of a finding in it has always included.
 	tail string
 	// above are the lines just above, the nearest last, for detectors whose values depend on their record.
@@ -319,9 +321,12 @@ func scanLine(ctx lineContext, dets []detectors.Detector) []domain.Finding {
 // scanSegment runs the detectors whose prefilter passes over line[start:end]; seg is nil for a whole line.
 func scanSegment(ctx *lineContext, seg *segment, start, end int, dets []detectors.Detector, matches []match) []match {
 	text := ctx.line[start:end]
+	if seg != nil && commaDecimal.MatchString(text) {
+		return matches
+	}
 	for _, d := range candidates(text, countDigits(text), dets) {
-		for _, loc := range d.Pattern.FindAllStringIndex(text, -1) {
-			if m, ok := evaluate(ctx, seg, d, start+loc[0], start+loc[1]); ok {
+		for _, v := range d.Values(text) {
+			if m, ok := evaluate(ctx, seg, d, start+v[0], start+v[1]); ok {
 				matches = append(matches, m)
 			}
 		}
@@ -449,17 +454,10 @@ func isWordByte(b byte) bool {
 	return b == '_' || b == '-' || b >= '0' && b <= '9' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
 }
 
-// evaluate checks one candidate. In a segment the column name gives the keywords and the segment is the text
+// evaluate judges one valid value by what is around it. In a segment the column name gives the keywords and the segment is the text
 // judged as a table of numbers; otherwise the line and the line before do.
 func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end int) (match, bool) {
 	if ctx.inUUID(start, end) {
-		return match{}, false
-	}
-	if seg != nil && !bounded(ctx.line[seg.start:seg.end], start-seg.start, end-seg.start) || seg == nil && !bounded(ctx.line, start, end) {
-		return match{}, false
-	}
-	end, ok := validEnd(ctx.line, d, start, end)
-	if !ok {
 		return match{}, false
 	}
 	value := d.Normalize(ctx.line[start:end])
@@ -543,7 +541,7 @@ func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end i
 	if m.sample {
 		return m, true
 	}
-	if kw == "" && millisTimestamp(value) && timeLabel.MatchString(text) {
+	if kw == "" && millisTimestamp(value) && timeLabel.MatchString(text) && !(ctx.name && distinct[d.Name]) {
 		demote("a time in milliseconds under a time-like name, such as created_at")
 	}
 	if numberTable(text) {
@@ -584,50 +582,8 @@ func (c *lineContext) around(seg *segment, start, end int) detectors.Around {
 	return a
 }
 
-// validEnd returns where a valid value ends, trimming trailing groups when the detector allows it.
-func validEnd(line string, d detectors.Detector, start, end int) (int, bool) {
-	for {
-		if d.Validate == nil || d.Validate(d.Normalize(line[start:end])) {
-			return end, true
-		}
-		if !d.TrimGroups {
-			return 0, false
-		}
-		cut := strings.LastIndexAny(line[start:end], " -")
-		if cut <= 0 {
-			return 0, false
-		}
-		end = start + cut
-	}
-}
-
-// bounded rejects a candidate that is part of a longer token, including the digits of a decimal number
-// such as 7.6971174701310497 or 1,234567890123.
-func bounded(line string, start, end int) bool {
-	if start > 0 {
-		r, n := utf8.DecodeLastRuneInString(line[:start])
-		if isAlnum(r) || isDecimalMark(r) && start-n > 0 && isDigit(line[start-n-1]) || r == '-' && isSign(line, start-n) {
-			return false
-		}
-	}
-	if end < len(line) {
-		r, n := utf8.DecodeRuneInString(line[end:])
-		if isAlnum(r) || isDecimalMark(r) && end+n < len(line) && isDigit(line[end+n]) {
-			return false
-		}
-	}
-	return true
-}
-
-func isDecimalMark(r rune) bool { return r == '.' || r == ',' }
-
-// isSign reports whether the minus at i is a number's sign: at the start, or after a space, bracket, comma or operator.
-func isSign(line string, i int) bool {
-	if i == 0 {
-		return true
-	}
-	return strings.ContainsRune(" \t([{,=:", rune(line[i-1]))
-}
+// commaDecimal matches a cell that is one number with a decimal comma, as spreadsheets export them in most of the EU.
+var commaDecimal = regexp.MustCompile(`^\s*[-+]?\d{1,8},\d+\s*$`)
 
 func isDigit(b byte) bool { return b >= '0' && b <= '9' }
 
@@ -775,6 +731,7 @@ func toFindings(ctx lineContext, ms []match) []domain.Finding {
 			Sample:      m.sample,
 			TestPath:    ctx.testPath,
 			Keyword:     m.keyword,
+			National:    m.det.National(),
 			Fingerprint: fingerprint(m.det.Name, ctx.path, shape, i),
 			Possible:    possible(m.possible),
 		})

@@ -1,8 +1,10 @@
 package engine
 
 import (
-	"path"
+	"reflect"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/Clause-Eight/ato/v2/internal/detectors"
 	"github.com/Clause-Eight/ato/v2/internal/domain"
@@ -15,21 +17,21 @@ import (
 type nameChecker struct{ dets []detectors.Detector }
 
 // matches are the values found in a name, at medium confidence or above; an email address counts without a word
-// next to it, since a name has no room for one. A bare time in milliseconds, common in the
-// names of migrations and uploads, does not count.
+// next to it, since a name has no room for one. A bare time in milliseconds, common in the names of migrations and
+// uploads, does not count, unless it has the date of birth and check digit of a personal number.
 func (c nameChecker) matches(name string) []domain.Finding {
-	if !strings.Contains(name, "@") && countDigits(name) < 5 {
+	if !strings.ContainsAny(name, "@%") && countDigits(name) < 5 {
 		return nil
 	}
 	var out []domain.Finding
-	for _, f := range scanLine(lineContext{line: name, number: 1}, c.dets) {
+	for _, f := range scanLine(lineContext{line: name, number: 1, name: true}, c.dets) {
 		if f.Detector == "email" {
-			if f.Sample || !mailDomain(f.Value) {
+			if f.Sample || !mailAddress(&f, name) {
 				continue
 			}
 			f.Confidence = max(f.Confidence, domain.Medium)
 		}
-		if f.Confidence >= domain.Medium && !f.Sample && (f.Keyword || !millisTimestamp(f.Value)) {
+		if f.Confidence >= domain.Medium && !f.Sample && (f.Keyword || distinct[f.Detector] || !millisTimestamp(f.Value)) {
 			out = append(out, f)
 		}
 	}
@@ -49,9 +51,29 @@ var mailDomains = func() map[string]bool {
 	return m
 }()
 
-func mailDomain(address string) bool {
-	_, host, _ := strings.Cut(address, "@")
-	return host != "" && !isDigit(host[0]) && mailDomains[strings.ToLower(host[strings.LastIndexByte(host, '.')+1:])]
+// mailAddress cuts an address found in a name after its last known ending, since a name goes on with others, as in
+// a@b.eu.tar.gz. It is false when there is none.
+func mailAddress(f *domain.Finding, name string) bool {
+	local, host, _ := strings.Cut(f.Value, "@")
+	if host == "" || isDigit(host[0]) {
+		return false
+	}
+	labels := strings.Split(host, ".")
+	for n := len(labels); n > 1; n-- {
+		if !mailDomains[strings.ToLower(labels[n-1])] {
+			continue
+		}
+		address := local + "@" + strings.Join(labels[:n], ".")
+		rest := f.Value[len(address):]
+		if !strings.HasSuffix(name[:f.Span.End], rest) {
+			return true // the ending is encoded, so the whole is masked
+		}
+		if d, ok := detectors.Get(f.Detector); ok && rest != "" {
+			f.Value, f.Span.End, f.Masked = address, f.Span.End-len(rest), d.Mask(address)
+		}
+		return true
+	}
+	return false
 }
 
 // holdsValue reports whether a name is or contains personal data, including a person's full name.
@@ -73,44 +95,113 @@ func fullName(s string) bool {
 	return true
 }
 
-// part checks one part of a path, first without its extension, since `.txt` after an address would be read as its end.
-func (c nameChecker) part(s string) []domain.Finding {
-	if fs := c.matches(strings.TrimSuffix(s, path.Ext(s))); len(fs) > 0 {
-		return fs
-	}
-	return c.matches(s)
-}
+// Masker masks the personal data in names and messages: whatever is printed and comes from the scanned folder, such as
+// a path, a column, an expression in the code, a resource in Terraform or the text of an error, goes through it.
+type Masker struct{ c nameChecker }
 
-// MaskNames returns a function that masks the personal data in a path or name.
-func MaskNames(dets []detectors.Detector) func(string) string {
-	c := nameChecker{dets}
-	return func(p string) string {
-		if !strings.Contains(p, "@") && countDigits(p) < 5 {
-			return p
+// NewMasker masks what the given detectors find.
+func NewMasker(dets []detectors.Detector) Masker { return Masker{nameChecker{dets}} }
+
+// Text masks s, and writes control characters as escapes, so that a name cannot start a new line in a log or change
+// what a terminal shows. The parts of a path are looked at one by one.
+func (m Masker) Text(s string) string {
+	parts := strings.Split(s, "/")
+	for i, p := range parts {
+		for fs := m.c.matches(p); len(fs) > 0; fs = fs[:len(fs)-1] {
+			f := fs[len(fs)-1]
+			p = p[:f.Span.Start] + f.Masked + p[f.Span.End:]
 		}
-		parts := strings.Split(p, "/")
-		for i, s := range parts {
-			parts[i] = mask(s, c.part(s))
+		parts[i] = p
+	}
+	return escapeControl(strings.Join(parts, "/"))
+}
+
+// Lines masks text of several lines, such as a diff, and leaves its layout alone.
+func (m Masker) Lines(s string) string {
+	lines := strings.Split(s, "\n")
+	for i, l := range lines {
+		cells := strings.Split(l, "\t")
+		for j, c := range cells {
+			cells[j] = m.Text(c)
 		}
-		return strings.Join(parts, "/")
+		lines[i] = strings.Join(cells, "\t")
 	}
+	return strings.Join(lines, "\n")
 }
 
-// MaskText masks the personal data in a message, such as an error that quotes a settings key.
-func MaskText(s string, dets []detectors.Detector) string {
-	return mask(s, nameChecker{dets}.matches(s))
+func escapeControl(s string) string {
+	if strings.IndexFunc(s, unicode.IsControl) < 0 {
+		return s
+	}
+	var b strings.Builder
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			b.WriteString(strings.Trim(strconv.QuoteRune(r), "'"))
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
-func mask(s string, fs []domain.Finding) string {
-	for i := len(fs) - 1; i >= 0; i-- {
-		s = s[:fs[i].Span.Start] + fs[i].Masked + s[fs[i].Span.End:]
+// Mask returns a copy of v, such as a scan result or a data map, with every text in it masked for printing. It goes
+// through all fields, so that one added later is masked too; notNames are the only ones it leaves out.
+func Mask[T any](m Masker, v T) T {
+	var out T
+	m.copy(reflect.ValueOf(&out).Elem(), reflect.ValueOf(&v).Elem())
+	return out
+}
+
+// notNames are the fields of a finding that are not text from the scanned folder, or are masked by its detector.
+var notNames = map[string]bool{"Value": true, "Fingerprint": true, "Masked": true}
+
+func (m Masker) copy(to, from reflect.Value) {
+	switch from.Kind() {
+	case reflect.String:
+		to.SetString(m.Text(from.String()))
+	case reflect.Struct:
+		to.Set(from)
+		f, finding := from.Interface().(domain.Finding)
+		for i := range from.NumField() {
+			name := from.Type().Field(i).Name
+			if finding && notNames[name] && (name != "Masked" || f.Kind == domain.KindValue) {
+				continue
+			}
+			m.copy(to.Field(i), from.Field(i))
+		}
+	case reflect.Slice:
+		if from.IsNil() {
+			return
+		}
+		to.Set(reflect.MakeSlice(from.Type(), from.Len(), from.Len()))
+		for i := range from.Len() {
+			m.copy(to.Index(i), from.Index(i))
+		}
+	case reflect.Map:
+		if from.IsNil() {
+			return
+		}
+		to.Set(reflect.MakeMapWithSize(from.Type(), from.Len()))
+		for it := from.MapRange(); it.Next(); {
+			k, v := reflect.New(from.Type().Key()).Elem(), reflect.New(from.Type().Elem()).Elem()
+			m.copy(k, it.Key())
+			m.copy(v, it.Value())
+			to.SetMapIndex(k, v)
+		}
+	case reflect.Pointer:
+		if from.IsNil() {
+			return
+		}
+		to.Set(reflect.New(from.Type().Elem()))
+		m.copy(to.Elem(), from.Elem())
+	default:
+		to.Set(from)
 	}
-	return s
 }
 
 // nameFindings reports the personal data in the names of the files a scan saw, once per file or folder.
 func nameFindings(paths []string, dets []detectors.Detector) []domain.Finding {
-	c, masked := nameChecker{dets}, MaskNames(dets)
+	m := NewMasker(dets)
 	seen := map[string]bool{}
 	var out []domain.Finding
 	for _, p := range paths {
@@ -121,7 +212,7 @@ func nameFindings(paths []string, dets []detectors.Detector) []domain.Finding {
 				continue
 			}
 			seen[at] = true
-			for k, f := range c.part(s) {
+			for k, f := range m.c.matches(s) {
 				f.Kind = domain.KindFile
 				f.Location = domain.Location{Path: p, Line: 1, Column: 1}
 				f.Span = domain.Span{}
@@ -132,75 +223,10 @@ func nameFindings(paths []string, dets []detectors.Detector) []domain.Finding {
 				}
 				f.Reasons = append(f.Reasons, where)
 				// The path holds the value, so the fingerprint is built from the masked path.
-				f.Fingerprint = fingerprint(f.Detector, masked(at), "name", k)
+				f.Fingerprint = fingerprint(f.Detector, m.Text(at), "name", k)
 				out = append(out, f)
 			}
 		}
 	}
 	return out
-}
-
-// MaskNames masks the personal data in every path, column and store name of a result, for printing. Paths masked this
-// way no longer open a file, so it is called last.
-func (r Result) MaskNames(dets []detectors.Detector) Result {
-	m := MaskNames(dets)
-	at := func(l domain.Location) domain.Location {
-		l.Path = m(l.Path)
-		return l
-	}
-	skipped := func(in []domain.Skipped) []domain.Skipped {
-		out := make([]domain.Skipped, len(in))
-		for i, s := range in {
-			s.Path = m(s.Path)
-			out[i] = s
-		}
-		return out
-	}
-	r.Findings = append([]domain.Finding(nil), r.Findings...)
-	for i := range r.Findings {
-		f := &r.Findings[i]
-		f.Location, f.ColumnName = at(f.Location), m(f.ColumnName)
-		if f.Kind == domain.KindField || f.Kind == domain.KindLifecycle {
-			f.Masked = m(f.Masked)
-		}
-	}
-	r.Inventory = append([]domain.InventoryEntry(nil), r.Inventory...)
-	for i := range r.Inventory {
-		f := &r.Inventory[i].Field
-		f.Name, f.Container, f.Location = m(f.Name), m(f.Container), at(f.Location)
-	}
-	r.Recipients = append([]domain.RecipientUse(nil), r.Recipients...)
-	for i := range r.Recipients {
-		r.Recipients[i].Location = at(r.Recipients[i].Location)
-	}
-	removals := func(in []domain.Removal) []domain.Removal {
-		out := make([]domain.Removal, len(in))
-		for i, x := range in {
-			x.Location = at(x.Location)
-			out[i] = x
-		}
-		return out
-	}
-	r.Lifecycle = append([]domain.StoreLifecycle(nil), r.Lifecycle...)
-	for i := range r.Lifecycle {
-		l := &r.Lifecycle[i]
-		l.Store, l.Erasure, l.Retention = m(l.Store), removals(l.Erasure), removals(l.Retention)
-	}
-	r.Stores = append([]domain.Store(nil), r.Stores...)
-	for i := range r.Stores {
-		r.Stores[i].Location = at(r.Stores[i].Location)
-	}
-	names := func(in []string) []string {
-		out := make([]string, len(in))
-		for i, s := range in {
-			out[i] = m(s)
-		}
-		return out
-	}
-	set := &r.Summary.Settings
-	set.Include, set.Exclude, r.Summary.LeftOut.GitIgnored = names(set.Include), names(set.Exclude), names(r.Summary.LeftOut.GitIgnored)
-	r.Summary.FilesSkipped = skipped(r.Summary.FilesSkipped)
-	r.Summary.Unreadable = skipped(r.Summary.Unreadable)
-	r.Summary.Sampled = skipped(r.Summary.Sampled)
-	return r
 }

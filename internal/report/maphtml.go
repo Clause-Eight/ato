@@ -174,6 +174,14 @@ func specialWords(s string) string {
 	return strings.ReplaceAll(s, "-", " ")
 }
 
+// folderName is a component in a sentence. The top folder has no name of its own.
+func folderName(comp string) string {
+	if comp == "." {
+		return "the top folder"
+	}
+	return comp
+}
+
 func upperFirst(s string) string {
 	if s == "" {
 		return s
@@ -386,7 +394,7 @@ func recipientText(r datamap.Recipient, comp string) string {
 	if r.Purpose != "" {
 		text += " (" + r.Purpose + ")"
 	}
-	text += ", named in " + comp
+	text += ", named in " + folderName(comp)
 	if !r.EEA {
 		text += ". Not established in the EEA"
 	}
@@ -414,17 +422,17 @@ func changeGroups(previous, current datamap.Map, cmp datamap.Comparison) []chang
 		where := evidence(current, ch)
 		switch ch.Kind {
 		case datamap.NewCategory:
-			groups[0].Items = append(groups[0].Items, changeItem{upperFirst(categoryWords(ch.Name)) + " in " + ch.Component + ".", where})
+			groups[0].Items = append(groups[0].Items, changeItem{upperFirst(categoryWords(ch.Name)) + " in " + folderName(ch.Component) + ".", where})
 		case datamap.NewSpecial:
-			groups[1].Items = append(groups[1].Items, changeItem{upperFirst(specialWords(ch.Name)) + " in " + ch.Component + ".", where})
+			groups[1].Items = append(groups[1].Items, changeItem{upperFirst(specialWords(ch.Name)) + " in " + folderName(ch.Component) + ".", where})
 		case datamap.NewRecipient:
 			groups[2].Items = append(groups[2].Items, changeItem{recipientText(recipientOf(current, ch.Component, ch.Name), ch.Component), where})
 		case datamap.NewStore:
-			groups[3].Items = append(groups[3].Items, changeItem{"New store " + ch.Name + " in " + ch.Component + ".", where})
+			groups[3].Items = append(groups[3].Items, changeItem{"New store " + ch.Name + " in " + folderName(ch.Component) + ".", where})
 		case datamap.NewInfra:
-			groups[3].Items = append(groups[3].Items, changeItem{"New cloud store " + ch.Name + " in " + ch.Component + ", linked to personal data.", where})
+			groups[3].Items = append(groups[3].Items, changeItem{"New cloud store " + ch.Name + " in " + folderName(ch.Component) + ", linked to personal data.", where})
 		case datamap.NewSink:
-			groups[4].Items = append(groups[4].Items, changeItem{"The code in " + ch.Component + " writes " + categoryWords(ch.Name) + " to logs or telemetry.", where})
+			groups[4].Items = append(groups[4].Items, changeItem{"The code in " + folderName(ch.Component) + " writes " + categoryWords(ch.Name) + " to logs or telemetry.", where})
 		}
 	}
 	for _, wk := range cmp.Weakened {
@@ -434,17 +442,17 @@ func changeGroups(previous, current datamap.Map, cmp datamap.Comparison) []chang
 		var text string
 		switch ch.Kind {
 		case datamap.NewCategory:
-			text = "Kind of data no longer found: " + categoryWords(ch.Name) + " in " + ch.Component + "."
+			text = "Kind of data no longer found: " + categoryWords(ch.Name) + " in " + folderName(ch.Component) + "."
 		case datamap.NewSpecial:
-			text = "Special-category data no longer found: " + specialWords(ch.Name) + " in " + ch.Component + "."
+			text = "Special-category data no longer found: " + specialWords(ch.Name) + " in " + folderName(ch.Component) + "."
 		case datamap.NewRecipient:
-			text = ch.Name + " is no longer named in " + ch.Component + "."
+			text = ch.Name + " is no longer named in " + folderName(ch.Component) + "."
 		case datamap.NewStore:
-			text = "Store " + ch.Name + " in " + ch.Component + " is gone."
+			text = "Store " + ch.Name + " in " + folderName(ch.Component) + " is gone."
 		case datamap.NewInfra:
-			text = "Cloud store " + ch.Name + " in " + ch.Component + " is gone or no longer linked to personal data."
+			text = "Cloud store " + ch.Name + " in " + folderName(ch.Component) + " is gone or no longer linked to personal data."
 		case datamap.NewSink:
-			text = "No longer written to logs: " + categoryWords(ch.Name) + " in " + ch.Component + "."
+			text = "No longer written to logs: " + categoryWords(ch.Name) + " in " + folderName(ch.Component) + "."
 		}
 		groups[5].Items = append(groups[5].Items, changeItem{text, evidence(previous, ch)})
 	}
@@ -482,8 +490,8 @@ func weakEvidence(m datamap.Map, wk datamap.Weakening) []place {
 func categoryDecision(ch datamap.Change, where []place) decision {
 	words := categoryWords(ch.Name)
 	return decision{
-		Title:  "New kind of data: " + words + " in " + ch.Component,
-		Why:    "The code now holds " + words + " in " + ch.Component + ", which the last saved map did not show.",
+		Title:  "New kind of data: " + words + " in " + folderName(ch.Component),
+		Why:    "The code now holds " + words + " in " + folderName(ch.Component) + ", which the last saved map did not show.",
 		Decide: "Decide the purpose and the legal basis (GDPR Art. 6), and add them to the record of processing.",
 		Where:  where,
 	}
@@ -493,14 +501,14 @@ func specialDecision(comp, sp string, where []place) decision {
 	words := specialWords(sp)
 	if domain.SpecialCategory(sp) == domain.SpecialCriminal {
 		return decision{
-			Title:  "Criminal data: " + words + " in " + comp,
+			Title:  "Criminal data: " + words + " in " + folderName(comp),
 			Why:    upperFirst(words) + " may only be processed under the control of official authority or where the law authorises it (GDPR Art. 10).",
 			Decide: "Decide the purpose, which law authorises the processing and whether a data protection impact assessment is needed.",
 			Where:  where,
 		}
 	}
 	return decision{
-		Title:  "Special-category data: " + words + " in " + comp,
+		Title:  "Special-category data: " + words + " in " + folderName(comp),
 		Why:    upperFirst(words) + " is special-category data (GDPR Art. 9), which may only be processed under one of the exceptions in Art. 9(2).",
 		Decide: "Decide the purpose, which Art. 9(2) exception applies and whether a data protection impact assessment is needed.",
 		Where:  where,
@@ -510,7 +518,7 @@ func specialDecision(comp, sp string, where []place) decision {
 func recipientDecision(comp string, r datamap.Recipient, where []place) decision {
 	d := decision{
 		Title:  "Outside company: " + r.Name,
-		Why:    "The code in " + comp + " names " + r.Name + ", so personal data may be sent to it.",
+		Why:    "The code in " + folderName(comp) + " names " + r.Name + ", so personal data may be sent to it.",
 		Decide: "Check there is a processor agreement (GDPR Art. 28) and that it is listed as a recipient.",
 		Where:  where,
 	}
@@ -527,7 +535,7 @@ func recipientDecision(comp string, r datamap.Recipient, where []place) decision
 func sinkDecision(comp, cat string, where []place) decision {
 	words := categoryWords(cat)
 	return decision{
-		Title:  "Personal data in logs: " + words + " in " + comp,
+		Title:  "Personal data in logs: " + words + " in " + folderName(comp),
 		Why:    "The code writes " + words + " to logs or telemetry, which are often kept longer and seen by more people than the data itself.",
 		Decide: "Decide whether logs may hold this data; if not, ask for it to be removed or masked.",
 		Where:  where,
@@ -577,7 +585,7 @@ func storeNames(stores []storeAt) (string, []place) {
 			names = append(names, fmt.Sprintf("%d more", len(stores)-10))
 			break
 		}
-		names = append(names, s.Name+" in "+s.comp)
+		names = append(names, s.Name+" in "+folderName(s.comp))
 		if len(s.Fields) > 0 && len(where) < 3 {
 			where = append(where, placeOf(s.Fields[0].Location))
 		}
@@ -597,7 +605,7 @@ func recipientDecisions(uses []recipientAt) []decision {
 		var where []place
 		for _, same := range uses[i:] {
 			if same.Name == u.Name && !same.TestOnly {
-				comps = append(comps, same.comp)
+				comps = append(comps, folderName(same.comp))
 				where = append(where, same.where...)
 			}
 		}
@@ -636,7 +644,7 @@ func infraDecision(comp string, s datamap.Infra) (decision, bool) {
 		return decision{}, false
 	}
 	return decision{
-		Title:  "Cloud store: " + s.Address + " in " + comp,
+		Title:  "Cloud store: " + s.Address + " in " + folderName(comp),
 		Why:    "It holds personal data and " + joinAnd(issues) + ".",
 		Decide: "Decide whether to " + joinAnd(asks) + ".",
 		Where:  []place{placeOf(s.Location)},
