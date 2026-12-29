@@ -59,11 +59,11 @@ variables:
   ATO_VERSION: <tag>
 ```
 
-Findings appear in the Code Quality widget of the merge request. Without `ATO_VERSION` the job installs the newest code from `main`. `ATO_MIN_CONFIDENCE` is `medium` by default. The template: [ci/gitlab/ato.gitlab-ci.yml](../ci/gitlab/ato.gitlab-ci.yml).
+Findings appear in the Code Quality widget of the merge request. Without `ATO_VERSION` the job installs the latest release. `ATO_MIN_CONFIDENCE` is `medium` by default. The template: [ci/gitlab/ato.gitlab-ci.yml](../ci/gitlab/ato.gitlab-ci.yml).
 
 ## Bitbucket
 
-Copy the step from [ci/bitbucket/bitbucket-pipelines.yml](../ci/bitbucket/bitbucket-pipelines.yml) and set `ATO_VERSION` to a tag. Without it the step installs the newest code from `main`. The report is kept as the artifact `ato.json`.
+Copy the step from [ci/bitbucket/bitbucket-pipelines.yml](../ci/bitbucket/bitbucket-pipelines.yml) and set `ATO_VERSION` to a tag. Without it the step installs the latest release. The report is kept as the artifact `ato.json`.
 
 ## The data map in a pull request
 

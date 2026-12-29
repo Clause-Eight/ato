@@ -4,6 +4,8 @@
 
 2.1 no longer calls a scan clean when it did not read everything, and it reads more. **A pipeline that was green can turn red, although nothing in the repository changed.** Baselines, fingerprints, settings and saved maps keep working.
 
+The GitLab and Bitbucket templates of 2.0 install the code of `main` when `ATO_VERSION` is not set, so those pipelines get 2.1 without a change on your side. Set `ATO_VERSION` to a release tag, or take the new templates, which install the latest release.
+
 Before you change the version in CI, run 2.1 once on your computer, in the project folder:
 
 ```bash
