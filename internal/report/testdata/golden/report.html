@@ -12,10 +12,10 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1040px;margin:0 auto;padding:36px max(18px,4vw) 72px}
-h1,h2,h3,.result{font-family:Geologica,"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.15;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
+h1,h2,h3,h4,.result{font-family:Geologica,"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.15;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
 h1{font-size:34px;margin-top:30px}
 h2{font-size:25px;margin:52px 0 10px}
-h3{font-size:18px;letter-spacing:-.01em}
+h3{font-size:18px;letter-spacing:-.01em}h4{font-size:16.5px;letter-spacing:0;margin:26px 0 4px}
 p{margin:6px 0;max-width:46em;overflow-wrap:anywhere}
 a{color:var(--link);text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--link);outline-offset:3px}
@@ -25,40 +25,54 @@ a{color:var(--link);text-underline-offset:3px}
 .soft,.meta{color:var(--soft)}h2 .soft{font-weight:400}
 .result{font-size:21px;font-weight:650;margin-top:30px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{padding:8px 0 8px 14px;text-align:right;vertical-align:top;font-weight:400;border-bottom:1px solid var(--line);width:5.2em}
-th:first-child{text-align:left;padding-left:0;width:auto;overflow-wrap:anywhere}
+th,td{padding:8px 0 8px 18px;text-align:left;vertical-align:baseline;font-weight:400;border-bottom:1px solid var(--line);overflow-wrap:break-word}
+th:first-child{padding-left:0}
+.stack th:first-child{width:24%}
+.num{text-align:right;width:5.2em;overflow-wrap:normal}
 thead th{color:var(--soft)}
-td.high{color:var(--high);font-weight:700}
 ul{margin:10px 0;padding-left:1.15em;overflow-wrap:anywhere}li{margin:4px 0}
 .plain,.files,.places{list-style:none;padding:0;margin:0}
 .plain{margin:12px 0}.plain>li{margin:10px 0}.paths .mono{margin-right:14px}
-.level>h2{border-top:4px solid var(--level);padding-top:12px;margin-top:60px}
-.level.high{--level:var(--high)}.level.medium{--level:var(--medium)}.level.low{--level:var(--low)}
-.level.high>h2{color:var(--high)}
-.kind{margin-top:30px;scroll-margin-top:16px}
 .files{margin-top:10px}
 .files>li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2px 28px;padding:9px 0;margin:0;border-top:1px solid var(--line)}
-.places li{margin:0 0 3px}.places+details{margin-top:4px}.files p{margin:0 0 4px}
-.lines{margin-right:10px}
-summary{cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px;padding:8px 0;width:fit-content}
+.facts{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:4px 24px;margin:14px 0}.facts dt{color:var(--soft)}.facts dd{margin:0;overflow-wrap:anywhere}
+h3.mono,h3 .mono,h4 .mono{font-size:inherit;font-weight:600;letter-spacing:0}
+.sub{color:var(--soft);font-weight:400}.store{margin-top:30px;scroll-margin-top:16px}
 .sign{display:none}
 footer{margin-top:60px;color:var(--soft);font-size:15px}
 @media (max-width:640px){
 h1{font-size:29px}h2{font-size:22px;margin-top:42px}main{padding-top:24px}
-th,td{width:auto;padding-left:9px;font-size:15.5px}
+th,td{padding-left:9px;font-size:15.5px}.num{width:auto}
+table:not(.stack) tbody th{width:45%}
+.stack,.stack tbody,.stack tr,.stack th,.stack td{display:block}.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}.stack th,.stack td{border:0;padding:2px 0}.stack tbody th{width:auto;font-weight:600}
+.stack td::before{content:attr(data-label) ": ";color:var(--soft)}
+.facts{grid-template-columns:minmax(0,1fr)}.facts dd{margin-bottom:8px}
 .files>li{grid-template-columns:minmax(0,1fr)}.path{font-weight:600}
 }
 @media print{
 @page{margin:16mm}
 :root{--ground:#FFF;--ink:#000;--soft:#333;--line:#AAA;--logo:#2340B0;--link:#000;--high:#A3102B;--medium:#000;--low:#000}
 body{font-size:10.5pt}main{max-width:none;padding:0}
-h1{font-size:20pt;margin-top:14pt}h2{font-size:14pt;margin-top:20pt}h3{font-size:11.5pt}.result{font-size:13pt;margin-top:14pt}.mono{font-size:9pt}
-a{text-decoration:none}.skip{display:none}
-h2,h3,.kind>p{break-after:avoid}tr,.files>li,.places li,.plain li,.sign{break-inside:avoid}thead{display:table-header-group}
-#findings{break-before:page}.level:first-child>h2{margin-top:0}
-details::details-content{content-visibility:visible;height:auto}
+h1{font-size:20pt;margin-top:14pt}h2{font-size:14pt;margin-top:20pt}h3{font-size:11.5pt}h4{font-size:10.5pt}.result{font-size:13pt;margin-top:14pt}.mono{font-size:9pt}
+a{text-decoration:none}.skip,.see{display:none}
+.sign+section{break-before:page}.sign+section h2{margin-top:0}h2+p{break-after:avoid}
+h2,h3,h4,.facts,.sub{break-after:avoid}tr,.files>li,.plain li,.decisions li,.changes li,.facts,.sign{break-inside:avoid}thead{display:table-header-group}
 .sign{display:grid;grid-template-columns:max-content 1fr;gap:12pt 10pt;margin-top:26pt}.sign dd{margin:0;border-bottom:1px solid #000}
 footer{font-size:9pt}
+}
+td.high{color:var(--high);font-weight:700}
+.level>h2{border-top:4px solid var(--level);padding-top:12px;margin-top:60px}
+.level.high{--level:var(--high)}.level.medium{--level:var(--medium)}.level.low{--level:var(--low)}
+.level.high>h2{color:var(--high)}
+.kind{margin-top:30px;scroll-margin-top:16px}
+.places li{margin:0 0 3px}.places+details{margin-top:4px}.files p{margin:0 0 4px}
+.lines{margin-right:10px}
+summary{cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px;padding:8px 0;width:fit-content}
+@media print{
+.kind>p{break-after:avoid}.places li{break-inside:avoid}
+#findings{break-before:page}.level:first-child>h2{margin-top:0}
+details::details-content{content-visibility:visible;height:auto}
 }
 </style>
 </head>
@@ -74,15 +88,15 @@ footer{font-size:9pt}
 <p>42 files scanned.</p>
 <section aria-labelledby="kinds">
 <h2 id="kinds">What was found</h2>
-<table class="kinds">
-<thead><tr><th scope="col">Kind of data</th><th scope="col">High</th><th scope="col">Medium</th><th scope="col">Low</th><th scope="col">Files</th></tr></thead>
+<table>
+<thead><tr><th scope="col">Kind of data</th><th scope="col" class="num">High</th><th scope="col" class="num">Medium</th><th scope="col" class="num">Low</th><th scope="col" class="num">Files</th></tr></thead>
 <tbody>
-<tr><th scope="row"><a href="#kind-1">Card security code (CVV/CVC)</a> <span class="soft">EU</span></th><td class="high">1</td><td>0</td><td>0</td><td>1</td></tr>
-<tr><th scope="row"><a href="#kind-2">Payment card number</a> <span class="soft">EU</span></th><td class="high">1</td><td>0</td><td>0</td><td>1</td></tr>
-<tr><th scope="row"><a href="#kind-3">Romanian personal number (CNP)</a> <span class="soft">RO</span></th><td>0</td><td>1</td><td>1</td><td>2</td></tr>
-<tr><th scope="row"><a href="#kind-4">Field holding criminal convictions or offences (GDPR Art. 10)</a> <span class="soft">EU</span></th><td>0</td><td>1</td><td>0</td><td>1</td></tr>
-<tr><th scope="row"><a href="#kind-5">Personal data written to a log</a> <span class="soft">EU</span></th><td>0</td><td>1</td><td>0</td><td>1</td></tr>
-<tr><th scope="row"><a href="#kind-6">Possibly Estonian personal code (isikukood) or Lithuanian personal code (asmens kodas)</a> <span class="soft">EE, LT</span></th><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><th scope="row"><a href="#kind-1">Card security code (CVV/CVC)</a> <span class="soft">EU</span></th><td class="num high">1</td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr>
+<tr><th scope="row"><a href="#kind-2">Payment card number</a> <span class="soft">EU</span></th><td class="num high">1</td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr>
+<tr><th scope="row"><a href="#kind-3">Romanian personal number (CNP)</a> <span class="soft">RO</span></th><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">2</td></tr>
+<tr><th scope="row"><a href="#kind-4">Field holding criminal convictions or offences (GDPR Art. 10)</a> <span class="soft">EU</span></th><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+<tr><th scope="row"><a href="#kind-5">Personal data written to a log</a> <span class="soft">EU</span></th><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+<tr><th scope="row"><a href="#kind-6">Possibly Estonian personal code (isikukood) or Lithuanian personal code (asmens kodas)</a> <span class="soft">EE, LT</span></th><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
 </tbody>
 </table>
 <p class="soft">High, medium and low say how sure ATO is.</p>

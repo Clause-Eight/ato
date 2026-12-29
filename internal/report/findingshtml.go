@@ -26,17 +26,35 @@ const shownAtFirst = 10
 const pathsPerReason = 3
 
 type findingsPage struct {
-	CSS                  template.CSS
-	Tool, Version, Root  string
-	Result, Scanned      string
-	Complete             bool
-	Kinds                []kindCount
-	Levels               []findingLevel
-	Unread               []reasonGroup
-	UnreadCount          int
-	UnreadAll            []domain.Skipped
-	LeftOut              []string
+	CSS                 template.CSS
+	Tool, Version, Root string
+	Result, Scanned     string
+	Kinds               []kindCount
+	Levels              []findingLevel
+	notLookedAt
 	High, Medium, Low, N int
+}
+
+// notLookedAt is the part every HTML report has: the files not read, and what settings left out. The first page names
+// a few files for each reason; UnreadAll is set when that leaves some out, and ends the page.
+type notLookedAt struct {
+	Unread      []reasonGroup
+	UnreadCount int
+	UnreadAll   []domain.Skipped
+	LeftOut     []string
+	Complete    bool
+	Limit       string
+}
+
+func whatWasNotLookedAt(s domain.Summary) notLookedAt {
+	notRead := unread(s)
+	out := notLookedAt{Unread: byReason(notRead), UnreadCount: len(notRead), LeftOut: leftOut(s), Complete: Complete(s)}
+	for _, g := range out.Unread {
+		if g.More > 0 {
+			out.UnreadAll = notRead
+		}
+	}
+	return out
 }
 
 type kindCount struct {
@@ -101,17 +119,12 @@ type reasonGroup struct {
 // writeHTML writes one self-contained page for people who do not use the command line. It loads nothing from
 // the network, and its content security policy forbids it to.
 func writeHTML(w io.Writer, r Report, _ Options) error {
-	notRead := unread(r.Summary)
 	page := findingsPage{
-		CSS: htmlCSS("findings.css"), Tool: Product, Version: r.Version, Root: r.Root, N: len(r.Findings),
-		Scanned: files(r.Summary.FilesScanned) + " scanned", Complete: Complete(r.Summary),
-		Kinds: countKinds(r.Findings), Unread: byReason(notRead), UnreadCount: len(notRead), LeftOut: leftOut(r.Summary),
+		CSS: htmlCSS("style.css") + htmlCSS("findings.css"), Tool: Product, Version: r.Version, Root: r.Root, N: len(r.Findings),
+		Scanned: files(r.Summary.FilesScanned) + " scanned", Kinds: countKinds(r.Findings),
+		notLookedAt: whatWasNotLookedAt(r.Summary),
 	}
-	for _, g := range page.Unread {
-		if g.More > 0 {
-			page.UnreadAll = notRead
-		}
-	}
+	page.Limit = Product + " finds the identifiers and field names it knows. A short report is not proof that there is no other personal data."
 	ids := map[string]string{}
 	for _, k := range page.Kinds {
 		ids[k.Title] = k.ID

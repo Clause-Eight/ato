@@ -6,110 +6,124 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="color-scheme" content="light dark">
 <title>Personal data map</title>
-<style>:root{--paper:#F3EFE6;--surface:#FFFDF8;--ink:#1C1B19;--muted:#5F5A52;--line:#DED7CA;--brand:#2340B0;--rule:#D7263D}
-@media (prefers-color-scheme:dark){:root{--paper:#1B1916;--surface:#24211D;--ink:#EEE8DD;--muted:#B3AA9C;--line:#37322B;--brand:#A3B4FF}}
+<style>:root{--ground:#FFFDF8;--ink:#1C1B19;--soft:#57534C;--line:#DDD6C8;--logo:#2340B0;--link:#0B5D50;--high:#A3102B;--medium:#805300;--low:#57534C}
+@media (prefers-color-scheme:dark){:root{--ground:#0E1730;--ink:#F1ECE0;--soft:#B8BFD3;--line:#2F3B5E;--logo:#FFF;--link:#7FDCC4;--high:#FF9AA6;--medium:#F6D86B;--low:#B8BFD3}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
-header{border-left:2px solid var(--rule);padding-left:16px;margin-bottom:24px}
-h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
-h2{font-size:18px;margin:32px 0 8px}
-.meta{color:var(--muted);font-size:13px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-.tile b{display:block;font-size:24px}
-.tile span{color:var(--muted);font-size:13px}
-table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--muted);font-weight:600}
-tr:last-child td{border-bottom:0}
-code,.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size:13px}
-.wrap{overflow-x:auto}
-.empty{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
-footer{margin-top:40px;color:var(--muted);font-size:12px}
-@media print{body{background:#fff}.tile,table{break-inside:avoid}}
-.gap{margin-top:12px}
-
-.lead{font-size:16px;max-width:72ch}
-section>h2{border-bottom:1px solid var(--line);padding-bottom:6px}
-h3{font-size:16px;margin:20px 0 6px}
-h4{font-size:15px;margin:18px 0 6px}
-.sub{color:var(--muted);font-weight:400;font-size:13px;margin-right:4px}
-a{color:var(--brand);text-underline-offset:2px}
-a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-.changes{margin:0;padding-left:20px}
-.changes li{margin:4px 0}
-.where{color:var(--muted);font-size:13px;margin-top:2px}
-.decisions{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.decisions li{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:8px;padding:10px 14px}
-.decisions h3{margin:0 0 4px;font-size:15px}
-.decisions p{margin:2px 0}
-.label{font-weight:600}
-.component{margin-top:8px}
-.component>h3{font-size:18px;margin-top:28px}
-.component>h3 .mono{font-size:17px}
-.store h4 .mono{font-size:15px}
-.store{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 14px 14px;margin:12px 0}
-.store table{border:0}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0 12px}
-dt{color:var(--muted)}
-dd{margin:0}
-caption{text-align:left;color:var(--muted);font-size:12px;padding:6px 10px;caption-side:top}
-@media (max-width:600px){dl{grid-template-columns:1fr}dd{margin-bottom:6px}}
-@media print{
-:root{--paper:#fff;--surface:#fff;--ink:#000;--muted:#333;--line:#999;--brand:#000}
-body{font-size:11pt}
-main{max-width:none;padding:0}
-a{color:#000;text-decoration:none}
-.wrap{overflow:visible}
-h2,h3,h4{break-after:avoid}
-.decisions li,tr,dl{break-inside:avoid}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:36px max(18px,4vw) 72px}
+h1,h2,h3,h4,.result{font-family:Geologica,"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.15;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
+h1{font-size:34px;margin-top:30px}
+h2{font-size:25px;margin:52px 0 10px}
+h3{font-size:18px;letter-spacing:-.01em}h4{font-size:16.5px;letter-spacing:0;margin:26px 0 4px}
+p{margin:6px 0;max-width:46em;overflow-wrap:anywhere}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.skip{position:absolute;left:18px;top:-60px;background:var(--ground);padding:8px 12px}.skip:focus{top:8px}
+.logo{display:block;height:26px;width:auto;color:var(--logo)}
+.mono{font:14.5px/1.5 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.soft,.meta{color:var(--soft)}h2 .soft{font-weight:400}
+.result{font-size:21px;font-weight:650;margin-top:30px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 0 8px 18px;text-align:left;vertical-align:baseline;font-weight:400;border-bottom:1px solid var(--line);overflow-wrap:break-word}
+th:first-child{padding-left:0}
+.stack th:first-child{width:24%}
+.num{text-align:right;width:5.2em;overflow-wrap:normal}
+thead th{color:var(--soft)}
+ul{margin:10px 0;padding-left:1.15em;overflow-wrap:anywhere}li{margin:4px 0}
+.plain,.files,.places{list-style:none;padding:0;margin:0}
+.plain{margin:12px 0}.plain>li{margin:10px 0}.paths .mono{margin-right:14px}
+.files{margin-top:10px}
+.files>li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2px 28px;padding:9px 0;margin:0;border-top:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:4px 24px;margin:14px 0}.facts dt{color:var(--soft)}.facts dd{margin:0;overflow-wrap:anywhere}
+h3.mono,h3 .mono,h4 .mono{font-size:inherit;font-weight:600;letter-spacing:0}
+.sub{color:var(--soft);font-weight:400}.store{margin-top:30px;scroll-margin-top:16px}
+.sign{display:none}
+footer{margin-top:60px;color:var(--soft);font-size:15px}
+@media (max-width:640px){
+h1{font-size:29px}h2{font-size:22px;margin-top:42px}main{padding-top:24px}
+th,td{padding-left:9px;font-size:15.5px}.num{width:auto}
+table:not(.stack) tbody th{width:45%}
+.stack,.stack tbody,.stack tr,.stack th,.stack td{display:block}.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}.stack th,.stack td{border:0;padding:2px 0}.stack tbody th{width:auto;font-weight:600}
+.stack td::before{content:attr(data-label) ": ";color:var(--soft)}
+.facts{grid-template-columns:minmax(0,1fr)}.facts dd{margin-bottom:8px}
+.files>li{grid-template-columns:minmax(0,1fr)}.path{font-weight:600}
 }
+@media print{
+@page{margin:16mm}
+:root{--ground:#FFF;--ink:#000;--soft:#333;--line:#AAA;--logo:#2340B0;--link:#000;--high:#A3102B;--medium:#000;--low:#000}
+body{font-size:10.5pt}main{max-width:none;padding:0}
+h1{font-size:20pt;margin-top:14pt}h2{font-size:14pt;margin-top:20pt}h3{font-size:11.5pt}h4{font-size:10.5pt}.result{font-size:13pt;margin-top:14pt}.mono{font-size:9pt}
+a{text-decoration:none}.skip,.see{display:none}
+.sign+section{break-before:page}.sign+section h2{margin-top:0}h2+p{break-after:avoid}
+h2,h3,h4,.facts,.sub{break-after:avoid}tr,.files>li,.plain li,.decisions li,.changes li,.facts,.sign{break-inside:avoid}thead{display:table-header-group}
+.sign{display:grid;grid-template-columns:max-content 1fr;gap:12pt 10pt;margin-top:26pt}.sign dd{margin:0;border-bottom:1px solid #000}
+footer{font-size:9pt}
+}
+.unknown{font-weight:700;color:#1C1B19;background:#F6D86B;border-bottom:2px dashed #1C1B19;padding:0 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#changes h3{margin-top:22px}
+.where{color:var(--soft)}
+.decisions{list-style:none;padding:0}.decisions>li{margin:0;padding:16px 0;border-top:1px solid var(--line)}
+.component{margin-top:44px;border-top:4px solid var(--line);padding-top:14px}.component>h3{font-size:21px}
+@media print{.component{margin-top:18pt;padding-top:8pt}.component>h3{font-size:12.5pt}.unknown{border-bottom-width:1.5pt}}
 </style>
 </head>
 <body>
+<a class="skip" href="#decide">Go to what needs a decision</a>
 <main>
 <header>
+<svg viewBox="0 0 995.8 156.7" class="logo" role="img" aria-label="ATO by Clause Eight"><path fill="currentColor" transform="translate(0.00 133.70) scale(0.09340)" d="M0 0L560 -1400H940L1500 0H1162L750 -1058L338 0ZM554.0 -160.0A196 196 0 1 0 946.0 -160.0A196 196 0 1 0 554.0 -160.0ZM1781.9 -0.0L1781.9 -1113.2L1405.0 -1113.2L1405.0 -1400.0L2474.2 -1400.0L2474.2 -1113.2L2097.3 -1113.2L2097.3 -0.0ZM3237.4 30.0Q3076.5 30.0 2940.3 -25.5Q2804.0 -81.0 2703.4 -180.0Q2602.9 -279.0 2547.5 -412.0Q2492.2 -545.0 2492.2 -700.0Q2492.2 -856.0 2547.5 -989.0Q2602.9 -1122.0 2703.4 -1221.0Q2804.0 -1320.0 2940.3 -1375.0Q3076.5 -1430.0 3237.4 -1430.0Q3398.0 -1430.0 3533.8 -1374.0Q3669.5 -1318.0 3770.3 -1218.0Q3871.0 -1118.0 3926.8 -985.5Q3982.7 -853.0 3982.7 -700.0Q3982.7 -545.0 3926.8 -412.0Q3871.0 -279.0 3770.3 -180.0Q3669.5 -81.0 3533.8 -25.5Q3398.0 30.0 3237.4 30.0ZM3237.4 -264.9Q3327.0 -264.9 3402.9 -295.5Q3478.9 -326.1 3535.1 -383.2Q3591.3 -440.2 3622.5 -520.6Q3653.7 -600.9 3653.7 -700.0Q3653.7 -832.4 3599.3 -930.1Q3545.0 -1027.9 3450.8 -1081.5Q3356.6 -1135.1 3237.4 -1135.1Q3147.9 -1135.1 3071.9 -1104.5Q2995.9 -1073.9 2939.7 -1016.8Q2883.5 -959.8 2852.3 -879.6Q2821.2 -799.4 2821.2 -700.0Q2821.2 -567.6 2875.5 -469.9Q2929.9 -372.1 3024.0 -318.5Q3118.2 -264.9 3237.4 -264.9Z"/><path fill="currentColor" transform="translate(407.98 133.70) scale(0.04100)" d="M566.2 30.0Q467.0 30.0 387.4 0.8Q307.9 -28.4 249.3 -80.2Q190.7 -131.9 154.0 -198.9L183.3 -243.5L183.3 -0.0L-0.0 -0.0L-0.0 -1440.0L201.4 -1440.0L201.4 -757.1L160.3 -802.4Q226.1 -898.2 325.9 -956.6Q425.7 -1015.0 563.7 -1015.0Q710.9 -1015.0 823.0 -944.7Q935.2 -874.4 998.0 -755.8Q1060.9 -637.1 1060.9 -492.5Q1060.9 -381.3 1024.7 -285.8Q988.4 -190.4 922.3 -119.6Q856.3 -48.8 765.9 -9.4Q675.5 30.0 566.2 30.0ZM529.3 -150.5Q624.5 -150.5 698.5 -192.5Q772.5 -234.5 814.9 -311.1Q857.2 -387.6 857.2 -492.5Q857.2 -597.4 815.0 -674.3Q772.9 -751.2 698.8 -792.8Q624.8 -834.5 529.3 -834.5Q433.8 -834.5 359.8 -792.8Q285.7 -751.2 243.6 -674.3Q201.4 -597.4 201.4 -492.5Q201.4 -387.6 243.7 -311.1Q286.0 -234.5 360.1 -192.5Q434.1 -150.5 529.3 -150.5ZM1290.3 448.8Q1239.5 448.8 1189.8 437.0Q1140.2 425.3 1090.8 396.4L1137.5 222.5Q1168.3 242.6 1205.0 252.6Q1241.5 262.6 1270.2 262.6Q1342.0 262.6 1382.5 228.2Q1423.2 193.9 1447.5 122.0L1483.2 18.0L1094.2 -985.0L1315.8 -985.0L1597.8 -205.9L1872.5 -985.0L2086.8 -985.0L1658.5 149.6Q1613.2 266.7 1558.0 331.7Q1502.8 396.7 1436.2 422.7Q1369.7 448.8 1290.3 448.8ZM3218.3 30.0Q3000.7 30.0 2835.8 -59.3Q2670.9 -148.6 2578.8 -312.1Q2486.8 -475.5 2486.8 -697.0Q2486.8 -858.1 2540.8 -992.2Q2594.9 -1126.2 2693.7 -1224.4Q2792.5 -1322.6 2927.1 -1376.3Q3061.7 -1430.0 3222.0 -1430.0Q3392.3 -1430.0 3510.2 -1387.1Q3628.1 -1344.2 3721.5 -1265.8L3572.3 -1023.0Q3511.1 -1083.1 3427.5 -1112.8Q3343.8 -1142.5 3242.0 -1142.5Q3137.9 -1142.5 3055.5 -1111.7Q2973.0 -1080.9 2915.4 -1023.2Q2857.8 -965.5 2827.3 -884.0Q2796.8 -802.5 2796.8 -700.8Q2796.8 -561.2 2851.5 -462.4Q2906.3 -363.6 3007.8 -310.9Q3109.3 -258.2 3249.8 -258.2Q3347.4 -258.2 3441.9 -288.1Q3536.4 -317.9 3620.8 -383.8L3756.8 -135.0Q3658.3 -58.5 3525.1 -14.2Q3391.9 30.0 3218.3 30.0ZM3920.9 -0.0L3920.9 -1440.0L4212.9 -1440.0L4212.9 -0.0ZM4759.2 30.0Q4657.4 30.0 4577.4 -9.1Q4497.4 -48.1 4451.3 -120.6Q4405.2 -193.1 4405.2 -293.8Q4405.2 -379.6 4448.1 -446.8Q4491.0 -514.0 4578.5 -557.6Q4666.0 -601.1 4800.3 -616.4Q4934.6 -631.6 5117.5 -614.2L5121.0 -428.0Q5012.1 -445.6 4928.6 -445.0Q4845.0 -444.4 4788.4 -428.1Q4731.8 -411.8 4702.6 -381.4Q4673.5 -351.0 4673.5 -308.1Q4673.5 -248.8 4717.8 -217.1Q4762.0 -185.5 4837.1 -185.5Q4902.4 -185.5 4954.4 -208.8Q5006.4 -232.1 5037.1 -276.1Q5067.8 -320.1 5067.8 -382.5L5067.8 -625.2Q5067.8 -684.1 5043.1 -728.4Q5018.5 -772.6 4966.6 -797.3Q4914.6 -822.0 4831.2 -822.0Q4752.8 -822.0 4675.6 -798.4Q4598.4 -774.8 4533.8 -727.0L4457.1 -930.8Q4554.4 -993.4 4663.4 -1021.7Q4772.4 -1050.0 4875.8 -1050.0Q5018.0 -1050.0 5123.9 -1004.9Q5229.9 -959.9 5288.6 -866.6Q5347.2 -773.4 5347.2 -629.0L5347.2 -0.0L5092.8 -0.0L5092.8 -111.0Q5043.2 -43.1 4956.2 -6.6Q4869.2 30.0 4759.2 30.0ZM5981.8 30.0Q5844.5 30.0 5755.0 -24.1Q5665.4 -78.1 5621.6 -171.8Q5577.8 -265.5 5577.8 -385.2L5577.8 -1010.0L5869.8 -1010.0L5869.8 -431.8Q5869.8 -341.8 5919.5 -288.6Q5969.3 -235.5 6061.8 -235.5Q6121.4 -235.5 6167.5 -262.3Q6213.5 -289.1 6239.4 -336.8Q6265.3 -384.5 6265.3 -447.5L6265.3 -1010.0L6557.3 -1010.0L6557.3 -0.0L6302.8 -0.0L6302.8 -111.0Q6250.8 -50.8 6174.1 -10.4Q6097.4 30.0 5981.8 30.0ZM7187.5 28.8Q7052.0 28.8 6938.0 -6.4Q6824.0 -41.5 6742.7 -104.0L6838.5 -307.5Q6917.0 -254.4 7009.0 -223.6Q7101.1 -192.8 7185.7 -192.8Q7269.9 -192.8 7315.3 -218.4Q7360.7 -244.1 7360.7 -291.8Q7360.7 -335.4 7320.2 -355.8Q7279.6 -376.1 7163.7 -399.5Q6963.9 -436.0 6872.0 -513.4Q6780.2 -590.8 6780.2 -726.5Q6780.2 -823.0 6833.6 -895.8Q6887.0 -968.6 6980.9 -1009.3Q7074.7 -1050.0 7197.2 -1050.0Q7316.9 -1050.0 7423.3 -1017.4Q7529.7 -984.8 7606.2 -926.5L7514.5 -722.2Q7474.3 -754.4 7422.7 -778.2Q7371.0 -802.1 7314.6 -815.3Q7258.2 -828.5 7204.5 -828.5Q7131.3 -828.5 7086.4 -804.2Q7041.5 -779.9 7041.5 -736.2Q7041.5 -692.1 7082.0 -671.0Q7122.6 -649.9 7235.5 -625.0Q7444.3 -581.2 7532.9 -508.4Q7621.5 -435.6 7621.5 -304.8Q7621.5 -204.0 7566.8 -129.1Q7512.1 -54.1 7414.5 -12.7Q7316.9 28.8 7187.5 28.8ZM8299.3 30.0Q8133.7 30.0 8008.7 -36.9Q7883.7 -103.9 7814.0 -224.1Q7744.3 -344.4 7744.3 -504.8Q7744.3 -621.6 7784.7 -719.7Q7825.1 -817.8 7898.7 -889.4Q7972.3 -961.1 8071.8 -1000.6Q8171.3 -1040.0 8290.0 -1040.0Q8420.4 -1040.0 8522.3 -993.9Q8624.1 -947.9 8691.1 -865.3Q8758.0 -782.8 8784.4 -671.8Q8810.8 -560.9 8788.5 -430.5L8014.5 -430.5Q8014.8 -361.0 8051.5 -308.8Q8088.1 -256.6 8154.5 -227.3Q8220.9 -198.0 8309.5 -198.0Q8397.8 -198.0 8477.7 -222.1Q8557.7 -246.1 8628.5 -295.2L8725.4 -95.0Q8678.3 -57.8 8606.0 -29.5Q8533.8 -1.2 8453.3 14.4Q8372.9 30.0 8299.3 30.0ZM8032.3 -632.0L8508.5 -632.0Q8506.3 -720.9 8446.8 -772.7Q8387.3 -824.5 8282.5 -824.5Q8178.4 -824.5 8110.1 -772.7Q8041.8 -720.9 8032.3 -632.0ZM9459.6 -0.0L9459.6 -1400.0L10417.4 -1400.0L10417.4 -1142.0L9755.6 -1142.0L9755.6 -842.2L10316.1 -842.2L10316.1 -603.0L9755.6 -603.0L9755.6 -260.5L10424.6 -260.5L10424.6 -0.0ZM10665.8 -0.0L10665.8 -1010.0L10957.8 -1010.0L10957.8 -0.0ZM10811.8 -1169.5Q10739.0 -1169.5 10685.9 -1215.1Q10632.8 -1260.8 10632.8 -1337.2Q10632.8 -1413.8 10685.9 -1459.4Q10739.0 -1505.0 10811.8 -1505.0Q10884.5 -1505.0 10937.7 -1459.4Q10990.8 -1413.8 10990.8 -1337.2Q10990.8 -1260.8 10937.7 -1215.1Q10884.5 -1169.5 10811.8 -1169.5ZM11616.3 450.0Q11503.3 450.0 11412.5 430.6Q11321.7 411.2 11257.3 374.6Q11192.9 337.9 11158.6 286.2Q11124.3 234.5 11124.3 170.5Q11124.3 120.2 11152.0 75.9Q11179.7 31.5 11232.4 -1.0Q11285.1 -33.5 11360.8 -49.2Q11302.7 -81.2 11274.8 -121.4Q11247.0 -161.5 11247.0 -212.5Q11247.0 -258.0 11273.8 -298.8Q11300.7 -339.5 11349.3 -371.8Q11397.9 -404.0 11463.3 -423.2Q11528.8 -442.5 11606.3 -443.0L11661.8 -328.8Q11603.5 -329.4 11565.0 -321.1Q11526.4 -312.8 11507.2 -297.1Q11488.0 -281.4 11488.0 -260.2Q11488.0 -233.4 11520.0 -219.1Q11552.0 -204.8 11622.5 -198.8L11795.3 -184.2Q11921.1 -173.4 12012.8 -142.2Q12104.5 -111.1 12154.3 -53.7Q12204.0 3.8 12204.0 93.8Q12204.0 170.1 12162.2 235.5Q12120.4 300.9 12042.8 348.8Q11965.1 396.6 11857.0 423.3Q11748.9 450.0 11616.3 450.0ZM11655.5 262.0Q11784.5 262.0 11859.1 226.2Q11933.8 190.4 11933.8 133.5Q11933.8 88.9 11887.3 65.3Q11840.9 41.8 11742.5 34.2L11552.5 19.8Q11498.4 24.8 11460.1 40.4Q11421.8 56.1 11401.9 80.4Q11382.0 104.8 11382.0 134.8Q11382.0 172.8 11415.3 201.4Q11448.7 230.1 11509.9 246.1Q11571.1 262.0 11655.5 262.0ZM11643.0 -316.2Q11511.3 -316.2 11409.5 -364.2Q11307.8 -412.2 11249.8 -494.2Q11191.8 -576.2 11191.8 -678.8Q11191.8 -779.4 11250.4 -861.4Q11309.0 -943.4 11411.1 -991.7Q11513.1 -1040.0 11643.0 -1040.0Q11772.3 -1040.0 11874.0 -992.0Q11975.8 -944.0 12034.4 -862.3Q12093.0 -780.6 12093.0 -678.8Q12093.0 -578.1 12035.0 -495.8Q11977.0 -413.5 11875.6 -364.9Q11774.1 -316.2 11643.0 -316.2ZM11643.0 -519.2Q11700.5 -519.2 11745.8 -539.5Q11791.0 -559.8 11817.1 -595.7Q11843.3 -631.6 11843.3 -678.8Q11843.3 -749.6 11786.5 -793.9Q11729.8 -838.2 11643.0 -838.2Q11584.9 -838.2 11539.7 -817.8Q11494.4 -797.4 11468.6 -761.6Q11442.8 -725.9 11442.8 -678.8Q11442.8 -608.2 11499.4 -563.8Q11556.0 -519.2 11643.0 -519.2ZM11796.5 -788.5 11686.5 -981.2 12266.3 -1010.0 12265.5 -776.0ZM12417.8 -0.0L12417.8 -1440.0L12709.8 -1440.0L12709.8 -790.2L12649.0 -860.8Q12715.0 -945.9 12806.7 -992.9Q12898.4 -1040.0 13006.0 -1040.0Q13146.8 -1040.0 13240.2 -983.9Q13333.7 -927.9 13380.2 -837.8Q13426.8 -747.6 13426.8 -646.0L13426.8 -0.0L13134.8 -0.0L13134.8 -563.2Q13134.8 -657.0 13078.9 -715.4Q13023.0 -773.9 12924.8 -774.5Q12858.8 -775.1 12810.5 -747.4Q12762.1 -719.6 12736.0 -668.2Q12709.8 -616.8 12709.8 -547.5L12709.8 -0.0ZM14098.5 30.0Q13936.9 30.0 13843.2 -61.7Q13749.5 -153.4 13749.5 -337.5L13749.5 -1301.0L14041.5 -1301.0L14041.5 -1010.0L14292.8 -1010.0L14292.8 -776.0L14041.5 -776.0L14041.5 -391.2Q14041.5 -302.4 14078.7 -266.2Q14115.9 -230.0 14177.7 -230.0Q14210.0 -230.0 14240.6 -237.7Q14271.1 -245.4 14297.0 -259.2L14338.0 -28.8Q14292.8 -4.1 14230.1 12.9Q14167.5 30.0 14098.5 30.0ZM13545.3 -776.0L13545.3 -1010.0L13779.3 -1010.0L13779.3 -776.0Z"/></svg>
 <h1>Personal data map</h1>
 <p class="meta">Drafted from the code by ATO test. It shows which personal data the code keeps, where it goes and what needs a decision. It shows field names and file locations, never the data itself.</p>
 </header>
-<p class="lead">The code keeps personal data in 1 store, names 2 outside companies and writes personal data to logs in 1 place. Kinds of personal data: names. Special-category data (GDPR Art. 9): health data. ATO read 0 schemas in formats it knows, in 0 files. That something is not listed here is not evidence that there is no personal data.</p>
+<p class="result">The code keeps personal data in 1 store, names 2 outside companies and writes personal data to logs in 1 place.</p>
+<p>ATO read 0 schemas in formats it knows, in 0 files. That something is not listed here is not evidence that there is no personal data.</p>
+<dl class="facts">
+<dt>Kinds of personal data</dt><dd>names</dd>
+<dt>Special-category data</dt><dd><strong>health data</strong> (GDPR Art. 9)</dd>
+<dt><b class="unknown">Not determined</b></dt><dd>Removal of old data for 1 store. The code did not show the answer. That is not a no.</dd>
+</dl>
+<section aria-labelledby="not-looked-at">
+<h2 id="not-looked-at">What was not looked at</h2>
+</section>
+<dl class="sign"><dt>Date</dt><dd></dd><dt>Reviewed by</dt><dd></dd><dt>Decision</dt><dd></dd></dl>
 
 <section aria-labelledby="decide">
 <h2 id="decide">Needs a decision</h2>
 <p>These come from the whole map. Save the map as JSON and use <span class="mono">--diff</span> next time to see only what is new. Each item says why it matters and what to decide.</p>
-<ol class="decisions">
+<ul class="decisions">
 <li>
 <h3>Special-category data: health data in services/clinic</h3>
-<p><span class="label">Why it matters:</span> Health data is special-category data (GDPR Art. 9), which may only be processed under one of the exceptions in Art. 9(2).</p>
-<p><span class="label">To decide:</span> Decide the purpose, which Art. 9(2) exception applies and whether a data protection impact assessment is needed.</p>
-<div class="where"><a href="./services/clinic/db/001.sql" class="mono">services/clinic/db/001.sql, line 4</a></div></li>
+<p><b>Why it matters:</b> Health data is special-category data (GDPR Art. 9), which may only be processed under one of the exceptions in Art. 9(2).</p>
+<p><b>To decide:</b> Decide the purpose, which Art. 9(2) exception applies and whether a data protection impact assessment is needed.</p>
+<div class="where"><a href="./services/clinic/db/001.sql" class="mono">services/clinic/db/001.sql, line 4</a></div></li>
 <li>
 <h3>Outside company: Stripe (payments)</h3>
-<p><span class="label">Why it matters:</span> The code in services/billing names Stripe, so personal data may be sent to it. It is not established in the EEA.</p>
-<p><span class="label">To decide:</span> Check there is a processor agreement (GDPR Art. 28) and that it is listed as a recipient. Also check the safeguard for transfers outside the EEA (Chapter V).</p>
-<div class="where"><a href="./services/billing/requirements.txt" class="mono">services/billing/requirements.txt, line 2</a></div></li>
+<p><b>Why it matters:</b> The code in services/billing names Stripe, so personal data may be sent to it. It is not established in the EEA.</p>
+<p><b>To decide:</b> Check there is a processor agreement (GDPR Art. 28) and that it is listed as a recipient. Also check the safeguard for transfers outside the EEA (Chapter V).</p>
+<div class="where"><a href="./services/billing/requirements.txt" class="mono">services/billing/requirements.txt, line 2</a></div></li>
 <li>
 <h3>Outside company: Mistral AI (AI model provider)</h3>
-<p><span class="label">Why it matters:</span> The code in services/clinic names Mistral AI, so personal data may be sent to it.</p>
-<p><span class="label">To decide:</span> Check there is a processor agreement (GDPR Art. 28) and that it is listed as a recipient.</p>
-<div class="where"><a href="./services/clinic/notes.py" class="mono">services/clinic/notes.py, line 1</a></div></li>
+<p><b>Why it matters:</b> The code in services/clinic names Mistral AI, so personal data may be sent to it.</p>
+<p><b>To decide:</b> Check there is a processor agreement (GDPR Art. 28) and that it is listed as a recipient.</p>
+<div class="where"><a href="./services/clinic/notes.py" class="mono">services/clinic/notes.py, line 1</a></div></li>
 <li>
 <h3>Removal of old data</h3>
-<p><span class="label">Why it matters:</span> Not determined for patients in services/clinic: ATO found no code it understands that removes old data there. It may be done in a way ATO does not read.</p>
-<p><span class="label">To decide:</span> Decide how long this data is kept, and confirm what removes it (GDPR Art. 5(1)(e)).</p>
-<div class="where"><a href="./services/clinic/db/001.sql" class="mono">services/clinic/db/001.sql, line 3</a></div></li>
+<p><b>Why it matters:</b> <b class="unknown">Not determined</b> for patients in services/clinic: ATO found no code it understands that removes old data there. It may be done in a way ATO does not read.</p>
+<p><b>To decide:</b> Decide how long this data is kept, and confirm what removes it (GDPR Art. 5(1)(e)).</p>
+<div class="where"><a href="./services/clinic/db/001.sql" class="mono">services/clinic/db/001.sql, line 3</a></div></li>
 <li>
 <h3>Cloud store: aws_s3_bucket.patient_exports in services/clinic</h3>
-<p><span class="label">Why it matters:</span> It holds personal data and has no rule that deletes old data and is outside the EEA (us-east-1).</p>
-<p><span class="label">To decide:</span> Decide whether to set a retention limit and move it to an EU region or record the transfer safeguard.</p>
-<div class="where"><a href="./services/clinic/infra/main.tf" class="mono">services/clinic/infra/main.tf, line 4</a></div></li>
+<p><b>Why it matters:</b> It holds personal data and has no rule that deletes old data and is outside the EEA (us-east-1).</p>
+<p><b>To decide:</b> Decide whether to set a retention limit and move it to an EU region or record the transfer safeguard.</p>
+<div class="where"><a href="./services/clinic/infra/main.tf" class="mono">services/clinic/infra/main.tf, line 4</a></div></li>
 <li>
 <h3>Personal data in logs: contact details such as email or phone in services/billing</h3>
-<p><span class="label">Why it matters:</span> The code writes contact details such as email or phone to logs or telemetry, which are often kept longer and seen by more people than the data itself.</p>
-<p><span class="label">To decide:</span> Decide whether logs may hold this data; if not, ask for it to be removed or masked.</p>
-<div class="where"><a href="./services/billing/api.py" class="mono">services/billing/api.py, line 9</a></div></li>
-</ol>
+<p><b>Why it matters:</b> The code writes contact details such as email or phone to logs or telemetry, which are often kept longer and seen by more people than the data itself.</p>
+<p><b>To decide:</b> Decide whether logs may hold this data; if not, ask for it to be removed or masked.</p>
+<div class="where"><a href="./services/billing/api.py" class="mono">services/billing/api.py, line 9</a></div></li>
+</ul>
 
 </section>
 <section aria-labelledby="map">
@@ -119,58 +133,54 @@ h2,h3,h4{break-after:avoid}
 <section class="component">
 <h3><span class="sub">Part of the code</span> <span class="mono">services/billing</span></h3>
 <h4>Outside companies named in the code</h4>
-<div class="wrap"><table>
-<caption>Outside companies named in services/billing</caption>
+<table class="stack" aria-label="Outside companies named in services/billing">
 <thead><tr><th scope="col">Company</th><th scope="col">What for</th><th scope="col">Established in the EEA</th><th scope="col">Named in</th></tr></thead>
 <tbody>
-<tr><td>Stripe</td><td>payments</td><td>no: check the transfer safeguard</td><td><a href="./services/billing/requirements.txt" class="mono">services/billing/requirements.txt, line 2</a></td></tr>
+<tr><th scope="row">Stripe</th><td data-label="What for">payments</td><td data-label="Established in the EEA">no: check the transfer safeguard</td><td data-label="Named in"><a href="./services/billing/requirements.txt" class="mono">services/billing/requirements.txt, line 2</a></td></tr>
 </tbody>
-</table></div>
+</table>
 <h4>Personal data written to logs or telemetry</h4>
-<div class="wrap"><table>
-<caption>Logging of personal data in services/billing</caption>
+<table class="stack" aria-label="Logging of personal data in services/billing">
 <thead><tr><th scope="col">What</th><th scope="col">Kind of personal data</th><th scope="col">Where</th></tr></thead>
 <tbody>
-<tr><td>Personal data written to a log</td><td>contact details such as email or phone</td><td><a href="./services/billing/api.py" class="mono">services/billing/api.py, line 9</a></td></tr>
+<tr><th scope="row">Personal data written to a log</th><td data-label="Kind">contact details such as email or phone</td><td data-label="Where"><a href="./services/billing/api.py" class="mono">services/billing/api.py, line 9</a></td></tr>
 </tbody>
-</table></div>
+</table>
 </section>
 
 <section class="component">
 <h3><span class="sub">Part of the code</span> <span class="mono">services/clinic</span></h3>
 <div class="store">
 <h4><span class="sub">Store</span> <span class="mono">patients</span></h4>
-<dl>
+<dl class="facts">
+<dt>Declared in</dt><dd><a href="./services/clinic/db/001.sql" class="mono">services/clinic/db/001.sql</a></dd>
 <dt>Holds</dt><dd>names</dd>
 <dt>Special-category data</dt><dd><strong>health data</strong> (GDPR Art. 9)</dd>
-<dt>Erasure on request</dt><dd>SQL DELETE.<div class="where"><a href="./services/clinic/repo.sql" class="mono">services/clinic/repo.sql, line 7</a></div></dd>
-<dt>Removal of old data</dt><dd>Not determined: ATO found no code it understands that removes old data.</dd>
+<dt>Erasure on request</dt><dd>SQL DELETE.<div class="where"><a href="./services/clinic/repo.sql" class="mono">services/clinic/repo.sql, line 7</a></div></dd>
+<dt>Removal of old data</dt><dd><b class="unknown">Not determined</b>: ATO found no code it understands that removes old data.</dd>
 </dl>
-<div class="wrap"><table>
-<caption>Fields in patients</caption>
-<thead><tr><th scope="col">Field</th><th scope="col">Kind of personal data</th><th scope="col">Where</th></tr></thead>
+<table aria-label="Fields in patients">
+<thead><tr><th scope="col">Field</th><th scope="col">Kind of personal data</th><th scope="col" class="num">Line</th></tr></thead>
 <tbody>
-<tr><td class="mono">first_name</td><td>names</td><td><a href="./services/clinic/db/001.sql" class="mono">services/clinic/db/001.sql, line 3</a></td></tr>
-<tr><td class="mono">diagnosis</td><td><strong>health data</strong> (special category)</td><td><a href="./services/clinic/db/001.sql" class="mono">services/clinic/db/001.sql, line 4</a></td></tr>
+<tr><th scope="row" class="mono">first_name</th><td data-label="Kind">names</td><td class="num">3</td></tr>
+<tr><th scope="row" class="mono">diagnosis</th><td data-label="Kind"><strong>health data</strong> (special category)</td><td class="num">4</td></tr>
 </tbody>
-</table></div>
+</table>
 </div>
 <h4>Outside companies named in the code</h4>
-<div class="wrap"><table>
-<caption>Outside companies named in services/clinic</caption>
+<table class="stack" aria-label="Outside companies named in services/clinic">
 <thead><tr><th scope="col">Company</th><th scope="col">What for</th><th scope="col">Established in the EEA</th><th scope="col">Named in</th></tr></thead>
 <tbody>
-<tr><td>Mistral AI</td><td>AI model provider</td><td>yes</td><td><a href="./services/clinic/notes.py" class="mono">services/clinic/notes.py, line 1</a></td></tr>
+<tr><th scope="row">Mistral AI</th><td data-label="What for">AI model provider</td><td data-label="Established in the EEA">yes</td><td data-label="Named in"><a href="./services/clinic/notes.py" class="mono">services/clinic/notes.py, line 1</a></td></tr>
 </tbody>
-</table></div>
+</table>
 <h4>Cloud stores in Terraform</h4>
-<div class="wrap"><table>
-<caption>Cloud stores declared in services/clinic</caption>
-<thead><tr><th scope="col">Resource</th><th scope="col">Kind</th><th scope="col">Regions</th><th scope="col">In the EEA</th><th scope="col">Encrypted</th><th scope="col">Deletes old data</th><th scope="col">Public</th><th scope="col">Linked to personal data</th><th scope="col">Where</th></tr></thead>
+<table class="stack" aria-label="Cloud stores declared in services/clinic">
+<thead><tr><th scope="col">Cloud store</th><th scope="col">Regions</th><th scope="col">In the EEA</th><th scope="col">Encrypted</th><th scope="col">Deletes old data</th><th scope="col">Public</th><th scope="col">Linked to personal data</th></tr></thead>
 <tbody>
-<tr><td class="mono">aws_s3_bucket.patient_exports</td><td>object storage</td><td>us-east-1</td><td>no</td><td>yes</td><td>no</td><td>no</td><td>yes</td><td><a href="./services/clinic/infra/main.tf" class="mono">services/clinic/infra/main.tf, line 4</a></td></tr>
+<tr><th scope="row"><bdi class="mono">aws_s3_bucket.patient_exports</bdi><div>object storage</div><div class="where"><a href="./services/clinic/infra/main.tf" class="mono">services/clinic/infra/main.tf, line 4</a></div></th><td data-label="Regions">us-east-1</td><td data-label="In the EEA">no</td><td data-label="Encrypted">yes</td><td data-label="Deletes old data">no</td><td data-label="Public">no</td><td data-label="Linked to personal data">yes</td></tr>
 </tbody>
-</table></div>
+</table>
 </section>
 </section>
 
@@ -181,5 +191,6 @@ h2,h3,h4{break-after:avoid}
 </main>
 </body>
 </html>
+
 
 

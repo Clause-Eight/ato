@@ -11,7 +11,7 @@ import (
 //go:embed html/*
 var htmlFiles embed.FS
 
-var htmlTemplates = template.Must(template.New("").Funcs(template.FuncMap{"join": strings.Join}).ParseFS(htmlFiles, "html/*.html"))
+var htmlTemplates = template.Must(template.New("").Funcs(template.FuncMap{"join": strings.Join, "answer": answerOf}).ParseFS(htmlFiles, "html/*.html"))
 
 // htmlCSS is one of the embedded style sheets, written into the page so that it loads nothing.
 func htmlCSS(name string) template.CSS {
@@ -22,7 +22,16 @@ func htmlCSS(name string) template.CSS {
 type containerRow struct {
 	Name       string
 	Categories []string
-	Count      int
+	Fields     []fieldView
+	In         *place
+}
+
+type inventoryPage struct {
+	CSS                 template.CSS
+	Tool, Version, Read string
+	Fields, Special     int
+	Containers          []containerRow
+	notLookedAt
 }
 
 func writeInventoryHTML(w io.Writer, inv Inventory) error {
@@ -38,7 +47,6 @@ func writeInventoryHTML(w io.Writer, inv Inventory) error {
 			row = &containerRow{Name: name}
 			rows[name] = row
 		}
-		row.Count++
 		cat := string(e.Classification.Category)
 		if e.Classification.Special != "" {
 			cat = string(e.Classification.Special) + " (" + e.Classification.Special.Article() + ")"
@@ -47,17 +55,18 @@ func writeInventoryHTML(w io.Writer, inv Inventory) error {
 		if !containsString(row.Categories, cat) {
 			row.Categories = append(row.Categories, cat)
 		}
+		row.Fields = append(row.Fields, fieldView{Name: e.Field.Name, Kind: cat, Special: e.Classification.Special != "", Where: placeOf(e.Field.Location)})
 	}
 	containers := make([]containerRow, 0, len(rows))
 	for _, r := range rows {
 		sort.Strings(r.Categories)
+		r.In = sameFile(r.Fields)
 		containers = append(containers, *r)
 	}
 	sort.Slice(containers, func(i, j int) bool { return containers[i].Name < containers[j].Name })
-	return htmlTemplates.ExecuteTemplate(w, "inventory.html", map[string]any{
-		"CSS": htmlCSS("style.css"), "Tool": Product, "Version": inv.Version, "Entries": inv.Entries,
-		"Containers": containers, "Special": special, "Files": inv.Summary.FilesScanned,
-		"Unread": unread(inv.Summary), "Settings": SettingsLines(inv.Summary), "Read": schemasRead(inv.Summary),
+	return htmlTemplates.ExecuteTemplate(w, "inventory.html", inventoryPage{
+		CSS: htmlCSS("style.css"), Tool: Product, Version: inv.Version, Fields: len(inv.Entries), Special: special,
+		Containers: containers, Read: schemasRead(inv.Summary), notLookedAt: whatWasNotLookedAt(inv.Summary),
 	})
 }
 
