@@ -37,7 +37,7 @@ h1{font-size:29px}h2{font-size:22px;margin-top:42px}main{padding-top:24px}
 th,td{padding-left:9px;font-size:15.5px}.num{width:auto}
 table:not(.stack) tbody th{width:45%}
 .stack,.stack tbody,.stack tr,.stack th,.stack td{display:block}.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}.stack th,.stack td{border:0;padding:2px 0}.stack tbody th{width:auto;font-weight:600}
+.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}.stack th,.stack td{border:0;padding:2px 0}.stack th:first-child{width:auto}.stack tbody th{font-weight:600}
 .stack td::before{content:attr(data-label) ": ";color:var(--soft)}
 .facts{grid-template-columns:minmax(0,1fr)}.facts dd{margin-bottom:8px}
 .files>li{grid-template-columns:minmax(0,1fr)}.path{font-weight:600}

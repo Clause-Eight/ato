@@ -51,9 +51,9 @@
 <p>Grouped by part of the code, then by store: a table, model or message that holds personal data.</p>
 {{range .Components}}
 <section class="component">
-<h3><span class="sub">Part of the code</span> <span class="mono">{{.Name}}</span></h3>
+<h3><span class="sub">Part of the code</span> <span class="mono">{{name .Name}}</span></h3>
 {{range .Stores}}<div class="store">
-<h4><span class="sub">Store</span> <span class="mono">{{.Name}}</span></h4>
+<h4><span class="sub">Store</span> <span class="mono">{{name .Name}}</span></h4>
 <dl class="facts">
 {{with .In}}<dt>Declared in</dt><dd>{{template "place" .}}</dd>
 {{end}}{{if .Kinds}}<dt>Holds</dt><dd>{{.Kinds}}</dd>
@@ -64,7 +64,7 @@
 <table{{if not .In}} class="stack"{{end}} aria-label="Fields in {{.Name}}">
 <thead><tr><th scope="col">Field</th><th scope="col">Kind of personal data</th><th scope="col"{{if .In}} class="num"{{end}}>{{if .In}}Line{{else}}Where{{end}}</th></tr></thead>
 <tbody>
-{{$in := .In}}{{range .Fields}}<tr><th scope="row" class="mono">{{.Name}}</th><td data-label="Kind">{{if .Special}}<strong>{{.Kind}}</strong> (special category){{else}}{{.Kind}}{{end}}</td>{{if $in}}<td class="num">{{if .Where.Line}}{{.Where.Line}}{{end}}</td>{{else}}<td data-label="Where">{{template "place" .Where}}</td>{{end}}</tr>
+{{$in := .In}}{{range .Fields}}<tr><th scope="row" class="mono">{{name .Name}}</th><td data-label="Kind">{{if .Special}}<strong>{{.Kind}}</strong> (special category){{else}}{{.Kind}}{{end}}</td>{{if $in}}<td class="num">{{if .Where.Line}}{{.Where.Line}}{{end}}</td>{{else}}<td data-label="Where">{{template "place" .Where}}</td>{{end}}</tr>
 {{end}}</tbody>
 </table>
 </div>
@@ -79,7 +79,7 @@
 <table class="stack" aria-label="Cloud stores declared in {{.Name}}">
 <thead><tr><th scope="col">Cloud store</th><th scope="col">Regions</th><th scope="col">In the EEA</th><th scope="col">Encrypted</th><th scope="col">Deletes old data</th><th scope="col">Public</th><th scope="col">Linked to personal data</th></tr></thead>
 <tbody>
-{{range .Infra}}<tr><th scope="row"><bdi class="mono">{{.Address}}</bdi><div>{{.Service}}</div><div class="where">{{template "place" .Where}}</div></th><td data-label="Regions">{{template "answer" .Regions}}</td><td data-label="In the EEA">{{template "answer" .InEEA}}</td><td data-label="Encrypted">{{template "answer" .Encrypted}}</td><td data-label="Deletes old data">{{template "answer" .Retention}}</td><td data-label="Public">{{template "answer" .Public}}</td><td data-label="Linked to personal data">{{.Data}}</td></tr>
+{{range .Infra}}<tr><th scope="row"><bdi class="mono">{{name .Address}}</bdi><div>{{.Service}}</div><div class="where">{{template "place" .Where}}</div></th><td data-label="Regions">{{template "answer" .Regions}}</td><td data-label="In the EEA">{{template "answer" .InEEA}}</td><td data-label="Encrypted">{{template "answer" .Encrypted}}</td><td data-label="Deletes old data">{{template "answer" .Retention}}</td><td data-label="Public">{{template "answer" .Public}}</td><td data-label="Linked to personal data">{{.Data}}</td></tr>
 {{end}}</tbody>
 </table>
 {{end}}{{if .Sinks}}<h4>Personal data written to logs or telemetry</h4>

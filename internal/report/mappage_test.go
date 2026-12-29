@@ -84,3 +84,16 @@ func TestMapAndInventoryHTMLEscapeEverything(t *testing.T) {
 		}
 	}
 }
+
+func TestLongNamesBreakAfterUnderscoresAndDots(t *testing.T) {
+	for in, want := range map[string]string{
+		"date_of_birth":       "date_<wbr>of_<wbr>birth",
+		"module.orders":       "module.<wbr>orders",
+		"a_b@example.invalid": "a_b@example.invalid",
+		"<b>_x":               "&lt;b&gt;_x",
+	} {
+		if got := string(breakable(in)); got != want {
+			t.Errorf("%s: got %q, want %q", in, got, want)
+		}
+	}
+}

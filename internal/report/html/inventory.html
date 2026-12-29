@@ -23,19 +23,19 @@
 <table>
 <thead><tr><th scope="col">Table or model</th><th scope="col">Categories of personal data</th><th scope="col" class="num">Fields</th></tr></thead>
 <tbody>
-{{range $i, $c := .Containers}}<tr><th scope="row"><a href="#table-{{$i}}" class="mono">{{.Name}}</a></th><td>{{join .Categories ", "}}</td><td class="num">{{len .Fields}}</td></tr>
+{{range $i, $c := .Containers}}<tr><th scope="row"><a href="#table-{{$i}}" class="mono">{{name .Name}}</a></th><td>{{join .Categories ", "}}</td><td class="num">{{len .Fields}}</td></tr>
 {{end}}</tbody>
 </table>
 </section>
 {{end}}{{template "not-looked-at" .}}{{if .Fields}}<section id="fields" aria-labelledby="fields-title">
 <h2 id="fields-title">Fields</h2>
 {{range $i, $c := .Containers}}<section class="store" id="table-{{$i}}">
-<h3 class="mono">{{.Name}}</h3>
+<h3 class="mono">{{name .Name}}</h3>
 {{with .In}}<p class="sub">Declared in <bdi class="mono">{{.Path}}</bdi></p>
 {{end}}<table{{if not .In}} class="stack"{{end}} aria-label="Fields in {{.Name}}">
 <thead><tr><th scope="col">Field</th><th scope="col">Category</th><th scope="col"{{if .In}} class="num"{{end}}>{{if .In}}Line{{else}}Source{{end}}</th></tr></thead>
 <tbody>
-{{range .Fields}}<tr><th scope="row" class="mono">{{.Name}}</th><td data-label="Category">{{if .Special}}<strong>{{.Kind}}</strong>, special category{{else}}{{.Kind}}{{end}}</td>{{if $c.In}}<td class="num">{{if .Where.Line}}{{.Where.Line}}{{end}}</td>{{else}}<td data-label="Source"><bdi class="mono">{{.Where.Text}}</bdi></td>{{end}}</tr>
+{{range .Fields}}<tr><th scope="row" class="mono">{{name .Name}}</th><td data-label="Category">{{if .Special}}<strong>{{.Kind}}</strong>, special category{{else}}{{.Kind}}{{end}}</td>{{if $c.In}}<td class="num">{{if .Where.Line}}{{.Where.Line}}{{end}}</td>{{else}}<td data-label="Source"><bdi class="mono">{{.Where.Text}}</bdi></td>{{end}}</tr>
 {{end}}</tbody>
 </table>
 </section>

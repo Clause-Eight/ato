@@ -4,6 +4,7 @@ import (
 	"embed"
 	"html/template"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -11,12 +12,23 @@ import (
 //go:embed html/*
 var htmlFiles embed.FS
 
-var htmlTemplates = template.Must(template.New("").Funcs(template.FuncMap{"join": strings.Join, "answer": answerOf}).ParseFS(htmlFiles, "html/*.html"))
+var htmlTemplates = template.Must(template.New("").Funcs(template.FuncMap{"join": strings.Join, "answer": answerOf, "name": breakable}).ParseFS(htmlFiles, "html/*.html"))
 
 // htmlCSS is one of the embedded style sheets, written into the page so that it loads nothing.
 func htmlCSS(name string) template.CSS {
 	css, _ := htmlFiles.ReadFile("html/" + name)
 	return template.CSS(css)
+}
+
+var identifier = regexp.MustCompile(`^[\w.$-]+$`)
+
+// breakable lets a long name break after an underscore or a dot. Any other text, such as an address with an @, stays
+// in one piece, so that a search of the page for a found value still finds it.
+func breakable(s string) template.HTML {
+	if !identifier.MatchString(s) {
+		return template.HTML(template.HTMLEscapeString(s))
+	}
+	return template.HTML(strings.NewReplacer("_", "_<wbr>", ".", ".<wbr>").Replace(s))
 }
 
 type containerRow struct {

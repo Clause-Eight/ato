@@ -53,5 +53,5 @@
 {{range .Places}}{{template "spot" .}}{{end}}</ul>{{if .More}}<details><summary>{{len .More}} more in this file</summary><ul class="places">
 {{range .More}}{{template "spot" .}}{{end}}</ul></details>{{end}}</div></li>
 {{end}}
-{{define "spot"}}<li>{{with .Where}}<span class="lines">{{.}}</span> {{end}}<bdi class="mono">{{.Masked}}</bdi>{{if .Column}} <span class="soft">in column</span> <bdi class="mono">{{.Column}}</bdi>{{end}}{{if .Why}}<div class="soft">{{template "also" .Why}}</div>{{end}}</li>
+{{define "spot"}}<li>{{with .Where}}<span class="lines">{{.}}</span> {{end}}<bdi class="mono">{{name .Masked}}</bdi>{{if .Column}} <span class="soft">in column</span> <bdi class="mono">{{name .Column}}</bdi>{{end}}{{if .Why}}<div class="soft">{{template "also" .Why}}</div>{{end}}</li>
 {{end}}

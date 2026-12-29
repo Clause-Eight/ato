@@ -45,7 +45,7 @@ h1{font-size:29px}h2{font-size:22px;margin-top:42px}main{padding-top:24px}
 th,td{padding-left:9px;font-size:15.5px}.num{width:auto}
 table:not(.stack) tbody th{width:45%}
 .stack,.stack tbody,.stack tr,.stack th,.stack td{display:block}.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}.stack th,.stack td{border:0;padding:2px 0}.stack tbody th{width:auto;font-weight:600}
+.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}.stack th,.stack td{border:0;padding:2px 0}.stack th:first-child{width:auto}.stack tbody th{font-weight:600}
 .stack td::before{content:attr(data-label) ": ";color:var(--soft)}
 .facts{grid-template-columns:minmax(0,1fr)}.facts dd{margin-bottom:8px}
 .files>li{grid-template-columns:minmax(0,1fr)}.path{font-weight:600}
@@ -162,7 +162,7 @@ footer{font-size:9pt}
 <table aria-label="Fields in patients">
 <thead><tr><th scope="col">Field</th><th scope="col">Kind of personal data</th><th scope="col" class="num">Line</th></tr></thead>
 <tbody>
-<tr><th scope="row" class="mono">first_name</th><td data-label="Kind">names</td><td class="num">3</td></tr>
+<tr><th scope="row" class="mono">first_<wbr>name</th><td data-label="Kind">names</td><td class="num">3</td></tr>
 <tr><th scope="row" class="mono">diagnosis</th><td data-label="Kind"><strong>health data</strong> (special category)</td><td class="num">4</td></tr>
 </tbody>
 </table>
@@ -178,7 +178,7 @@ footer{font-size:9pt}
 <table class="stack" aria-label="Cloud stores declared in services/clinic">
 <thead><tr><th scope="col">Cloud store</th><th scope="col">Regions</th><th scope="col">In the EEA</th><th scope="col">Encrypted</th><th scope="col">Deletes old data</th><th scope="col">Public</th><th scope="col">Linked to personal data</th></tr></thead>
 <tbody>
-<tr><th scope="row"><bdi class="mono">aws_s3_bucket.patient_exports</bdi><div>object storage</div><div class="where"><a href="./services/clinic/infra/main.tf" class="mono">services/clinic/infra/main.tf, line 4</a></div></th><td data-label="Regions">us-east-1</td><td data-label="In the EEA">no</td><td data-label="Encrypted">yes</td><td data-label="Deletes old data">no</td><td data-label="Public">no</td><td data-label="Linked to personal data">yes</td></tr>
+<tr><th scope="row"><bdi class="mono">aws_<wbr>s3_<wbr>bucket.<wbr>patient_<wbr>exports</bdi><div>object storage</div><div class="where"><a href="./services/clinic/infra/main.tf" class="mono">services/clinic/infra/main.tf, line 4</a></div></th><td data-label="Regions">us-east-1</td><td data-label="In the EEA">no</td><td data-label="Encrypted">yes</td><td data-label="Deletes old data">no</td><td data-label="Public">no</td><td data-label="Linked to personal data">yes</td></tr>
 </tbody>
 </table>
 </section>
