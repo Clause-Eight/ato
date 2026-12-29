@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/ato-banner-dark.png">
-  <img alt="c8. Clause Eight · ATO" src=".github/assets/ato-banner-light.png" width="600">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/ato-dark.svg">
+  <img alt="ATO by Clause Eight" src=".github/assets/ato.svg" width="380">
 </picture>
 
 # ATO
