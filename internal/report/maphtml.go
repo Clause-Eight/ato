@@ -38,7 +38,7 @@ func (p place) Href() string {
 
 func (p place) Text() string {
 	if p.Line > 0 {
-		return fmt.Sprintf("%s, line %d", p.Path, p.Line)
+		return fmt.Sprintf("%s, line\u00a0%d", p.Path, p.Line)
 	}
 	return p.Path
 }
@@ -72,9 +72,8 @@ type mapPage struct {
 	Kinds                                string
 	Special, SpecialLaw                  string
 	ChangeCount, AddedCount, RemoveCount int
-	Read                                 string
-	Unread                               []domain.Skipped
-	Settings                             []string
+	Read, Undetermined                   string
+	notLookedAt
 }
 
 type componentView struct {
@@ -88,6 +87,7 @@ type componentView struct {
 type storeView struct {
 	Name, Kinds, Special, SpecialLaw string
 	Erasure, Retention               string
+	In                               *place // the file, when every field is in the same one
 	ErasureAt                        []place
 	RetentionAt                      []place
 	Fields                           []fieldView
@@ -214,14 +214,14 @@ func settingWords(s string) string {
 	case "no":
 		return "no"
 	case "unknown":
-		return "not set in the code"
+		return notDetermined + " (not set in the code)"
 	}
 	return "does not apply"
 }
 
 func writeMapHTML(w io.Writer, m DataMap) error {
-	page := mapPage{CSS: htmlCSS() + mapCSS(), Tool: Product, Version: m.Version,
-		Read: schemasRead(m.Summary), Unread: unread(m.Summary), Settings: SettingsLines(m.Summary)}
+	page := mapPage{CSS: htmlCSS("style.css") + htmlCSS("map.css"), Tool: Product, Version: m.Version,
+		Read: schemasRead(m.Summary), Undetermined: undetermined(m.Map), notLookedAt: whatWasNotLookedAt(m.Summary)}
 	var cats, specials []string
 	for _, c := range m.Map.Categories() {
 		if sp, ok := strings.CutPrefix(c, string(domain.CategorySpecial)+"/"); ok {
@@ -251,9 +251,67 @@ func writeMapHTML(w io.Writer, m DataMap) error {
 	return htmlTemplates.ExecuteTemplate(w, "map.html", page)
 }
 
-func mapCSS() template.CSS {
-	css, _ := htmlFiles.ReadFile("html/map.css")
-	return template.CSS(css)
+const (
+	notDetermined = "not determined"
+	notChecked    = "not checked"
+)
+
+// answer splits off the words that say ATO could not tell, so that the page can mark them: a reader must not take
+// "not determined" for "no" or "none".
+type answer struct{ Unknown, Rest string }
+
+func answerOf(s string) answer {
+	for _, u := range []string{notDetermined, notChecked} {
+		if len(s) >= len(u) && strings.EqualFold(s[:len(u)], u) {
+			return answer{s[:len(u)], s[len(u):]}
+		}
+	}
+	return answer{Rest: s}
+}
+
+// undetermined counts the answers the code did not give, for the top of the page.
+func undetermined(m datamap.Map) string {
+	var erasure, retention, cloud int
+	for _, c := range m.Components {
+		for _, s := range c.Stores {
+			if len(s.Erasure) == 0 {
+				erasure++
+			}
+			if len(s.Retention) == 0 {
+				retention++
+			}
+		}
+		for _, s := range c.Infra {
+			if len(s.Regions) == 0 || slices.Contains([]string{s.InEEA, s.Encrypted, s.Retention, s.Public}, "unknown") {
+				cloud++
+			}
+		}
+	}
+	var out []string
+	add := func(what string, n int) {
+		if n > 0 {
+			out = append(out, fmt.Sprintf("%s %d %s", what, n, plural(n, "store", "stores")))
+		}
+	}
+	add("erasure on request for", erasure)
+	add("removal of old data for", retention)
+	add("a region or setting of", cloud)
+	if cloud > 0 {
+		out[len(out)-1] = strings.Replace(out[len(out)-1], " store", " cloud store", 1)
+	}
+	return upperFirst(joinAnd(out))
+}
+
+func sameFile(fields []fieldView) *place {
+	for _, f := range fields {
+		if f.Where.Path != fields[0].Where.Path {
+			return nil
+		}
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	return &place{Path: fields[0].Where.Path}
 }
 
 func removalWords(assessed bool, rs []domain.Removal, none string) (string, []place) {
@@ -283,6 +341,7 @@ func componentPage(c datamap.Component) componentView {
 			}
 			sv.Fields = append(sv.Fields, fv)
 		}
+		sv.In = sameFile(sv.Fields)
 		out.Stores = append(out.Stores, sv)
 	}
 	for _, r := range c.Recipients {
@@ -302,7 +361,7 @@ func componentPage(c datamap.Component) componentView {
 	for _, s := range c.Infra {
 		regions := strings.Join(s.Regions, ", ")
 		if regions == "" {
-			regions = "not set in the code"
+			regions = settingWords("unknown")
 		}
 		out.Infra = append(out.Infra, infraView{
 			Address: s.Address, Service: strings.ReplaceAll(s.Service, "-", " "), Regions: regions,

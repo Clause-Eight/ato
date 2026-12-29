@@ -50,4 +50,6 @@ ato version
 ato scan .
 ```
 
-Coming from pii-eu 1.x? See [UPGRADING.md](UPGRADING.md).
+`ato scan` exits with `3` when it could not read everything; the last lines of the report name what it left out ([exit codes](CONFIGURATION.md#exit-codes)).
+
+Coming from 2.0 or from pii-eu 1.x? See [UPGRADING.md](UPGRADING.md).

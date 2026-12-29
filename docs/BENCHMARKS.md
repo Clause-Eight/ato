@@ -275,10 +275,13 @@ What the numbers say:
 python3 -m venv venv && venv/bin/pip install -r bench/compare/requirements.txt
 go build -o ato ./cmd/ato
 mkdir unseen
-for r in "zulip/zulip b7268b4" "monicahq/monica bad0a31" "forem/forem 94f6b78"; do
-  set -- $r
-  git clone https://github.com/$1 unseen/$(basename $1) && git -C unseen/$(basename $1) checkout $2
-done
+while read -r repo commit; do
+  git clone "https://github.com/$repo" "unseen/$(basename "$repo")" && git -C "unseen/$(basename "$repo")" checkout "$commit"
+done <<'EOF'
+zulip/zulip b7268b4
+monicahq/monica bad0a31
+forem/forem 94f6b78
+EOF
 venv/bin/python -I bench/compare/compare.py --ato ./ato --oss unseen --out results --seeds 101,102,103 --tools ato,presidio,scrubadub --forms
 ```
 
