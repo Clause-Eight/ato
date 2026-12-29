@@ -7,7 +7,6 @@ import (
 
 	"github.com/Clause-Eight/ato/v2/internal/classify"
 	"github.com/Clause-Eight/ato/v2/internal/domain"
-	"github.com/Clause-Eight/ato/v2/internal/schema"
 )
 
 // SpecialCategoryDetector names the findings for schema fields holding GDPR Art. 9 or Art. 10 data. It can be switched
@@ -25,11 +24,6 @@ var specialLabels = map[domain.SpecialCategory]string{
 	domain.SpecialTradeUnion:   "Field holding trade union membership (GDPR Art. 9)",
 	domain.SpecialSexLife:      "Field holding sex life or sexual orientation (GDPR Art. 9)",
 	domain.SpecialCriminal:     "Field holding criminal convictions or offences (GDPR Art. 10)",
-}
-
-// inventory classifies the fields declared in one file; fields that hold no personal data are left out.
-func inventory(path string, data []byte) []domain.InventoryEntry {
-	return classifyFields(schema.Fields(path, data))
 }
 
 // classifyFields keeps the fields whose names say they hold personal data.

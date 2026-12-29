@@ -4,6 +4,7 @@ package detectors
 import (
 	"regexp"
 	"regexp/syntax"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -56,6 +57,10 @@ type Detector struct {
 	// Context decides values that are personal data only next to something else, such as a card's security code
 	// next to the card number. A candidate it does not fit is dropped.
 	Context func(Around) Fit
+	// InRow reports whether a value at text[start:end] is more likely cut out of a longer row of numbers that are
+	// something else. Without a keyword such a value has low confidence: its check digit alone is no evidence, since a
+	// row offers many ways to cut one out.
+	InRow func(text string, start, end int) bool
 	// NeedsPerson drops a match unless its record is about a person: a personal field or a patient key on the
 	// line or the line before (in the row, in a file with columns), or another personal-data value on the same
 	// line. It is for codes that say something about a person only next to one, such as a diagnosis code.
@@ -67,6 +72,14 @@ type Detector struct {
 	// detector's own name. Both are set when the registry is read.
 	OwnWords   []string
 	MatchWords []string
+}
+
+// National reports whether the detector finds a number a country gives a person: a personal, tax, insurance or identity
+// document number.
+func (d Detector) National() bool {
+	return d.Country != domain.CrossBorder && slices.ContainsFunc(d.Concepts, func(c Concept) bool {
+		return c == NationalID || c == TaxID || c == SocialSecurity || c == HealthInsurance || c == IDCard || c == Passport
+	})
 }
 
 // Around is the text around a candidate. Before and After are the rest of its line, or of its cell in a file

@@ -9,13 +9,21 @@
 <style>{{.CSS}}</style>
 </head>
 <body>
-<main>
+{{if .Decisions}}<a class="skip" href="#decide">Go to what needs a decision</a>
+{{end}}<main>
 <header>
+{{template "logo"}}
 <h1>Personal data map</h1>
 <p class="meta">Drafted from the code by {{.Tool}} {{.Version}}. It shows which personal data the code keeps, where it goes and what needs a decision. It shows field names and file locations, never the data itself.</p>
 </header>
-<p class="lead">{{if .Components}}The code keeps personal data in {{.Stores}} {{if eq .Stores 1}}store{{else}}stores{{end}}, names {{.Recipients}} outside {{if eq .Recipients 1}}company{{else}}companies{{end}} and writes personal data to logs in {{.Sinks}} {{if eq .Sinks 1}}place{{else}}places{{end}}.{{if .Kinds}} Kinds of personal data: {{.Kinds}}.{{end}}{{if .Special}} Special-category data ({{.SpecialLaw}}): {{.Special}}.{{end}}{{else}}No personal data, logging of personal data or outside companies were found in the code.{{end}}</p>
-{{if .Compared}}
+<p class="result">{{if .Components}}The code keeps personal data in {{.Stores}} {{if eq .Stores 1}}store{{else}}stores{{end}}, names {{.Recipients}} outside {{if eq .Recipients 1}}company{{else}}companies{{end}} and writes personal data to logs in {{.Sinks}} {{if eq .Sinks 1}}place{{else}}places{{end}}.{{else}}Nothing to map in what was read.{{end}}</p>
+<p>{{if .Unread}}<strong>This map is not complete.</strong>{{template "unread-note" .}} {{end}}{{.Read}}</p>
+{{if or .Kinds .Special .Undetermined}}<dl class="facts">
+{{if .Kinds}}<dt>Kinds of personal data</dt><dd>{{.Kinds}}</dd>
+{{end}}{{if .Special}}<dt>Special-category data</dt><dd><strong>{{.Special}}</strong> ({{.SpecialLaw}})</dd>
+{{end}}{{if .Undetermined}}<dt><b class="unknown">Not determined</b></dt><dd>{{.Undetermined}}. The code did not show the answer. That is not a no.</dd>
+{{end}}</dl>
+{{end}}{{template "not-looked-at" .}}{{if .Compared}}
 <section aria-labelledby="changes">
 <h2 id="changes">What changed since the last saved map</h2>
 {{if .ChangeCount}}<p>Compared with {{if .PreviousName}}<span class="mono">{{.PreviousName}}</span>{{else}}the last saved map{{end}}: {{.AddedCount}} new or weaker {{if eq .AddedCount 1}}item{{else}}items{{end}}, {{.RemoveCount}} removed.</p>
@@ -23,70 +31,68 @@
 <ul class="changes">
 {{range .Items}}<li>{{.Text}}{{template "where" .Where}}</li>
 {{end}}</ul>
-{{end}}{{else}}<p class="empty">Nothing changed since {{if .PreviousName}}<span class="mono">{{.PreviousName}}</span>{{else}}the last saved map{{end}}.</p>{{end}}
+{{end}}{{else}}<p>Nothing changed since {{if .PreviousName}}<span class="mono">{{.PreviousName}}</span>{{else}}the last saved map{{end}}.</p>{{end}}
 </section>
 {{end}}
 <section aria-labelledby="decide">
 <h2 id="decide">Needs a decision</h2>
 {{if .Decisions}}<p>{{if .Compared}}These come from the changes above.{{else}}These come from the whole map. Save the map as JSON and use <span class="mono">--diff</span> next time to see only what is new.{{end}} Each item says why it matters and what to decide.</p>
-<ol class="decisions">
+<ul class="decisions">
 {{range .Decisions}}<li>
 <h3>{{.Title}}</h3>
-<p><span class="label">Why it matters:</span> {{.Why}}</p>
-<p><span class="label">To decide:</span> {{.Decide}}</p>
+<p><b>Why it matters:</b> {{template "answer" .Why}}</p>
+<p><b>To decide:</b> {{.Decide}}</p>
 {{template "where" .Where}}</li>
-{{end}}</ol>
-{{else}}<p class="empty">Nothing needs a decision{{if .Compared}} because of these changes{{end}}.</p>{{end}}
+{{end}}</ul>
+{{else}}<p>No decision comes from {{if .Compared}}these changes{{else}}what was read{{end}}.</p>{{end}}
 </section>
 <section aria-labelledby="map">
 <h2 id="map">The full map</h2>
 <p>Grouped by part of the code, then by store: a table, model or message that holds personal data.</p>
 {{range .Components}}
 <section class="component">
-<h3><span class="sub">Part of the code</span> <span class="mono">{{.Name}}</span></h3>
+<h3><span class="sub">Part of the code</span> <span class="mono">{{name .Name}}</span></h3>
 {{range .Stores}}<div class="store">
-<h4><span class="sub">Store</span> <span class="mono">{{.Name}}</span></h4>
-<dl>
-{{if .Kinds}}<dt>Holds</dt><dd>{{.Kinds}}</dd>
+<h4><span class="sub">Store</span> <span class="mono">{{name .Name}}</span></h4>
+<dl class="facts">
+{{with .In}}<dt>Declared in</dt><dd>{{template "place" .}}</dd>
+{{end}}{{if .Kinds}}<dt>Holds</dt><dd>{{.Kinds}}</dd>
 {{end}}{{if .Special}}<dt>Special-category data</dt><dd><strong>{{.Special}}</strong> ({{.SpecialLaw}})</dd>
-{{end}}<dt>Erasure on request</dt><dd>{{.Erasure}}{{template "where" .ErasureAt}}</dd>
-<dt>Removal of old data</dt><dd>{{.Retention}}{{template "where" .RetentionAt}}</dd>
+{{end}}<dt>Erasure on request</dt><dd>{{template "answer" .Erasure}}{{template "where" .ErasureAt}}</dd>
+<dt>Removal of old data</dt><dd>{{template "answer" .Retention}}{{template "where" .RetentionAt}}</dd>
 </dl>
-<div class="wrap"><table>
-<caption>Fields in {{.Name}}</caption>
-<thead><tr><th scope="col">Field</th><th scope="col">Kind of personal data</th><th scope="col">Where</th></tr></thead>
+<table{{if not .In}} class="stack"{{end}} aria-label="Fields in {{.Name}}">
+<thead><tr><th scope="col">Field</th><th scope="col">Kind of personal data</th><th scope="col"{{if .In}} class="num"{{end}}>{{if .In}}Line{{else}}Where{{end}}</th></tr></thead>
 <tbody>
-{{range .Fields}}<tr><td class="mono">{{.Name}}</td><td>{{if .Special}}<strong>{{.Kind}}</strong> (special category){{else}}{{.Kind}}{{end}}</td><td>{{template "place" .Where}}</td></tr>
+{{$in := .In}}{{range .Fields}}<tr><th scope="row" class="mono">{{name .Name}}</th><td data-label="Kind">{{if .Special}}<strong>{{.Kind}}</strong> (special category){{else}}{{.Kind}}{{end}}</td>{{if $in}}<td class="num">{{if .Where.Line}}{{.Where.Line}}{{end}}</td>{{else}}<td data-label="Where">{{template "place" .Where}}</td>{{end}}</tr>
 {{end}}</tbody>
-</table></div>
+</table>
 </div>
 {{end}}{{if .Recipients}}<h4>Outside companies named in the code</h4>
-<div class="wrap"><table>
-<caption>Outside companies named in {{.Name}}</caption>
+<table class="stack" aria-label="Outside companies named in {{.Name}}">
 <thead><tr><th scope="col">Company</th><th scope="col">What for</th><th scope="col">Established in the EEA</th><th scope="col">Named in</th></tr></thead>
 <tbody>
-{{range .Recipients}}<tr><td>{{.Name}}</td><td>{{.Purpose}}</td><td>{{.EEA}}</td><td>{{range $i, $p := .Where}}{{if $i}}<br>{{end}}{{template "place" $p}}{{end}}{{if .More}}<br>and {{.More}} more{{end}}</td></tr>
+{{range .Recipients}}<tr><th scope="row">{{.Name}}</th><td data-label="What for">{{.Purpose}}</td><td data-label="Established in the EEA">{{.EEA}}</td><td data-label="Named in">{{range $i, $p := .Where}}{{if $i}}<br>{{end}}{{template "place" $p}}{{end}}{{if .More}}<br>and {{.More}} more{{end}}</td></tr>
 {{end}}</tbody>
-</table></div>
+</table>
 {{end}}{{if .Infra}}<h4>Cloud stores in Terraform</h4>
-<div class="wrap"><table>
-<caption>Cloud stores declared in {{.Name}}</caption>
-<thead><tr><th scope="col">Resource</th><th scope="col">Kind</th><th scope="col">Regions</th><th scope="col">In the EEA</th><th scope="col">Encrypted</th><th scope="col">Deletes old data</th><th scope="col">Public</th><th scope="col">Linked to personal data</th><th scope="col">Where</th></tr></thead>
+<table class="stack" aria-label="Cloud stores declared in {{.Name}}">
+<thead><tr><th scope="col">Cloud store</th><th scope="col">Regions</th><th scope="col">In the EEA</th><th scope="col">Encrypted</th><th scope="col">Deletes old data</th><th scope="col">Public</th><th scope="col">Linked to personal data</th></tr></thead>
 <tbody>
-{{range .Infra}}<tr><td class="mono">{{.Address}}</td><td>{{.Service}}</td><td>{{.Regions}}</td><td>{{.InEEA}}</td><td>{{.Encrypted}}</td><td>{{.Retention}}</td><td>{{.Public}}</td><td>{{.Data}}</td><td>{{template "place" .Where}}</td></tr>
+{{range .Infra}}<tr><th scope="row"><bdi class="mono">{{name .Address}}</bdi><div>{{.Service}}</div><div class="where">{{template "place" .Where}}</div></th><td data-label="Regions">{{template "answer" .Regions}}</td><td data-label="In the EEA">{{template "answer" .InEEA}}</td><td data-label="Encrypted">{{template "answer" .Encrypted}}</td><td data-label="Deletes old data">{{template "answer" .Retention}}</td><td data-label="Public">{{template "answer" .Public}}</td><td data-label="Linked to personal data">{{.Data}}</td></tr>
 {{end}}</tbody>
-</table></div>
+</table>
 {{end}}{{if .Sinks}}<h4>Personal data written to logs or telemetry</h4>
-<div class="wrap"><table>
-<caption>Logging of personal data in {{.Name}}</caption>
+<table class="stack" aria-label="Logging of personal data in {{.Name}}">
 <thead><tr><th scope="col">What</th><th scope="col">Kind of personal data</th><th scope="col">Where</th></tr></thead>
 <tbody>
-{{range .Sinks}}<tr><td>{{.Label}}</td><td>{{.Kind}}</td><td>{{template "place" .Where}}</td></tr>
+{{range .Sinks}}<tr><th scope="row">{{.Label}}</th><td data-label="Kind">{{.Kind}}</td><td data-label="Where">{{template "place" .Where}}</td></tr>
 {{end}}</tbody>
-</table></div>
+</table>
 {{end}}</section>
-{{else}}<p class="empty">Nothing to map.</p>
+{{else}}<p>Nothing to map.</p>
 {{end}}</section>
+{{template "not-read" .}}
 <footer>
 <p>Generated by {{.Tool}} {{.Version}} from the code alone. Purposes, legal bases and retention periods need a person; naming a company in the code does not prove personal data goes to it. Erasure and retention show that the code has a path that removes data, not that it runs. File links are relative to the scanned folder.</p>
 <p>This report is supporting evidence, not legal advice.</p>
@@ -96,3 +102,4 @@
 </html>
 {{define "place"}}{{if .Href}}<a href="{{.Href}}" class="mono">{{.Text}}</a>{{else}}<span class="mono">{{.Text}}</span>{{end}}{{end}}
 {{define "where"}}{{if .}}<div class="where">{{range $i, $p := .}}{{if $i}}, {{end}}{{template "place" $p}}{{end}}</div>{{end}}{{end}}
+{{define "answer"}}{{with answer .}}{{if .Unknown}}<b class="unknown">{{.Unknown}}</b>{{end}}{{.Rest}}{{end}}{{end}}

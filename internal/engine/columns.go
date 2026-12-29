@@ -19,17 +19,21 @@ type splitter interface {
 	// split returns the segments of one line, or nil to scan the line whole. row is true when the line
 	// completed a data row, which counts against the row limit.
 	split(line string, number int) (segs []segment, row bool)
+	// resume says that the next split gets another piece of the same line. It is false when the pieces cannot be told
+	// apart by column, and the piece is then scanned whole.
+	resume() bool
 	// fields are the column names seen, for the inventory and special categories.
 	fields() []domain.Field
 }
 
 // splitterFor picks the splitter for a path, or nil for plain text.
-func splitterFor(p string) splitter {
+func splitterFor(p string, dets []detectors.Detector) splitter {
+	names := nameChecker{dets: dets}
 	switch kind := walk.DataKind(p); kind {
 	case "csv", "tsv":
-		return &delimited{path: p, format: kind, tsv: kind == "tsv"}
+		return &delimited{path: p, format: kind, tsv: kind == "tsv", checker: names}
 	case "jsonl":
-		return &jsonLines{path: p, seen: map[string]bool{}, folded: map[string]string{}}
+		return &jsonLines{path: p, seen: map[string]bool{}, folded: map[string]string{}, values: map[string]bool{}, checker: names}
 	}
 	if sqlExts[strings.ToLower(path.Ext(p))] {
 		return &sqlDump{tables: map[string][]string{}, dumped: map[string]*dumpedTable{}}
@@ -74,22 +78,30 @@ type delimited struct {
 	keys         []string
 	header       []domain.Field
 	inQuote      bool
+	resumed      bool
 	col          int
+	checker      nameChecker
 }
 
 type span struct{ start, end, col int }
 
 func (d *delimited) fields() []domain.Field { return d.header }
 
+func (d *delimited) resume() bool {
+	d.resumed = true
+	return true
+}
+
 func (d *delimited) split(line string, number int) ([]segment, bool) {
 	if !d.inQuote && strings.TrimSpace(line) == "" {
+		d.resumed = false
 		return nil, false
 	}
 	if !d.started {
 		d.started = true
 		d.sep = sniff(line, d.tsv)
 		spans := d.cells(line)
-		if headerLike(line, spans) {
+		if headerLike(line, spans) && !d.holdsValue(line, spans) {
 			d.inQuote, d.col = false, 0
 			for _, s := range spans {
 				seg, ok := cell(line, s.start, s.end, "", "")
@@ -127,9 +139,10 @@ func (d *delimited) segments(line string, spans []span) []segment {
 func (d *delimited) cells(line string) []span {
 	var out []span
 	col, start, inQ := 0, 0, d.inQuote
-	if inQ {
+	if inQ || d.resumed {
 		col = d.col
 	}
+	d.resumed = false
 	atStart := !inQ
 	for i := 0; i < len(line); i++ {
 		c := line[i]
@@ -194,6 +207,17 @@ func headerLike(line string, spans []span) bool {
 	return letters
 }
 
+// holdsValue reports whether a first line has personal data in a cell, so that it is a row and not a header: its cells
+// must be scanned, and never be printed as column names.
+func (d *delimited) holdsValue(line string, spans []span) bool {
+	for _, s := range spans {
+		if seg, ok := cell(line, s.start, s.end, "", ""); ok && d.checker.holdsValue(line[seg.start:seg.end]) {
+			return true
+		}
+	}
+	return false
+}
+
 // maxKeys caps the distinct key paths remembered per JSON Lines file, for files with generated keys.
 const maxKeys = 1000
 
@@ -204,7 +228,26 @@ type jsonLines struct {
 	seen   map[string]bool
 	folded map[string]string
 	keys   []domain.Field
+	// values caches which keys are personal data themselves, as in an object keyed by email address. Such a key is
+	// scanned like a value and shown as valueKey.
+	values  map[string]bool
+	checker nameChecker
 }
+
+const valueKey = "*"
+
+func (j *jsonLines) isValue(key string) bool {
+	v, ok := j.values[key]
+	if !ok {
+		v = j.checker.holdsValue(key)
+		if len(j.values) < maxKeys {
+			j.values[key] = v
+		}
+	}
+	return v
+}
+
+func (j *jsonLines) resume() bool { return false }
 
 func (j *jsonLines) fields() []domain.Field { return j.keys }
 
@@ -264,6 +307,10 @@ func (j *jsonLines) split(line string, number int) ([]segment, bool) {
 			end := stringEnd(line, i)
 			if top >= 0 && stack[top].object && stack[top].expectKey {
 				stack[top].key, stack[top].expectKey = line[i+1:end], false
+				if j.isValue(stack[top].key) {
+					stack[top].key = valueKey
+					emit(i+1, end)
+				}
 				j.remember(keyPath(), stack[top].key, number, utf8.RuneCountInString(line[:i])+2)
 			} else if end > i+1 {
 				emit(i+1, end)
@@ -362,6 +409,8 @@ type sqlDump struct {
 }
 
 func (s *sqlDump) fields() []domain.Field { return nil }
+
+func (s *sqlDump) resume() bool { return s.copyCols == nil }
 
 // note starts counting the rows of a table; the first statement for a table decides its columns.
 func (s *sqlDump) note(table string, cols []string, line int) {

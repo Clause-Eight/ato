@@ -1,0 +1,22 @@
+{{define "not-looked-at"}}<section aria-labelledby="not-looked-at">
+<h2 id="not-looked-at">What was not looked at</h2>
+{{if .Unread}}<p>These may hold personal data. This report says nothing about them.</p>
+<ul class="plain">
+{{range .Unread}}<li><b>{{.Count}} {{if eq .Count 1}}file or folder{{else}}files or folders{{end}}:</b> {{.Reason}}<div class="paths">{{range .Paths}}<bdi class="mono">{{.}}</bdi> {{end}}{{if .More}}<a href="#not-read">and {{.More}} more</a>{{end}}</div></li>
+{{end}}</ul>
+{{end}}{{if .LeftOut}}<ul>
+{{range .LeftOut}}<li>{{.}}</li>
+{{end}}</ul>
+{{else if .Complete}}<p>No file was left unread, and no setting narrowed the scan.</p>
+{{end}}{{with .Limit}}<p class="soft">{{.}}</p>
+{{end}}</section>
+<dl class="sign"><dt>Date</dt><dd></dd><dt>Reviewed by</dt><dd></dd><dt>Decision</dt><dd></dd></dl>
+{{end}}
+{{define "unread-note"}}{{if .UnreadCount}} <strong>{{.UnreadCount}} {{if eq .UnreadCount 1}}file or folder was{{else}}files or folders were{{end}} not read, or not in full.</strong> <a class="see" href="#not-looked-at">See which.</a>{{end}}{{end}}
+{{define "not-read"}}{{if .UnreadAll}}<section aria-labelledby="not-read">
+<h2 id="not-read">All files not read, or not in full</h2>
+<ul class="files">
+{{range .UnreadAll}}<li><bdi class="mono path">{{.Path}}</bdi><div>{{.Reason}}</div></li>
+{{end}}</ul>
+</section>
+{{end}}{{end}}

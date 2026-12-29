@@ -264,6 +264,7 @@ func TestPartlyReadFilesMakeTheScanIncomplete(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "logo.png"), []byte("\x89PNG\x00\x00"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	put(t, dir, map[string]string{"notes.txt": "nothing\n"})
 	code, out, _ := run("scan", "--no-git", dir)
 	if code != ExitIncomplete || !strings.Contains(out, "did not read all of export.xlsx") || strings.Contains(out, "logo.png") {
 		t.Fatalf("office document: exit %d\n%s", code, out)

@@ -73,7 +73,9 @@ type Finding struct {
 	Sample     bool
 	TestPath   bool
 	// Keyword is true when the identifier's own name or keyword was found next to the value.
-	Keyword     bool
+	Keyword bool
+	// National is true for a number a country gives a person: a personal, tax, insurance or identity document number.
+	National    bool
 	Fingerprint string
 	Ignored     bool
 	// LegacyIgnore is true when the ignore comment used the deprecated pii-eu:ignore form.
@@ -127,6 +129,33 @@ type Summary struct {
 	Sampled      []Skipped
 	Ignored      int
 	Baselined    int
+	// Schemas counts the schemas, models and data file headers whose fields were read, when a scan looks for fields.
+	Schemas  int
+	LeftOut  LeftOut
+	Settings Settings
+}
+
+// LeftOut is what a scan did not look at because it was told so, by patterns or by git.
+type LeftOut struct {
+	// Excluded and NotIncluded count the files that exclude patterns left out and that no include pattern matched.
+	Excluded, NotIncluded int
+	// GitIgnored are the files and folders git ignores, a folder counted once.
+	GitIgnored []string
+}
+
+// Settings are the settings in effect that make a scan look at less or report less.
+type Settings struct {
+	// File is the settings file used, empty when there is none.
+	File             string
+	DetectorsOff     []string
+	Countries        []string
+	Include, Exclude []string
+	AllowPartial     bool
+	MinConfidence    Confidence
+	// BelowThreshold counts the findings left out because their confidence is below the minimum.
+	BelowThreshold int
+	// BelowSensitive names the special-category data and national numbers among them, for people to read.
+	BelowSensitive string
 }
 
 // Skipped is a file that was not scanned, with the reason.

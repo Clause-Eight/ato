@@ -6,6 +6,7 @@ What each command does and what ATO reads. Flags and the settings file: [CONFIGU
 
 ```bash
 ato scan                       # the current folder
+ato scan --all                 # list every finding, not only the first ones of each kind
 ato scan --format json --output ato.json path/to/repo
 ato scan --staged .            # staged changes only, for pre-commit
 kubectl logs deploy/api | ato scan -     # a log stream
@@ -18,9 +19,19 @@ ato fix --dry-run              # show how fixture values would be replaced with 
 ato fix                        # replace them
 ```
 
+`ato map` is the page for the record of processing: stores, outside companies, logs and what to decide. `ato inventory` is a table of the same fields, one row per field, for a spreadsheet.
+
+## Reading the result
+
+`ato scan` starts with a summary: one row per kind of finding, high confidence first. The findings follow in the same order. For each kind the text output lists at most 10 files, and 3 findings in each file, and says how many it left out; `--all` lists every one. A reason is printed once when the findings below it have the same one. The end says what was not read and which settings left something out, and the last line is the result.
+
+Only the text output is cut short. The exit code counts every finding, and the other formats always list them all. A script should read `--format json`: the text output may change in any release.
+
 ## Data exports, dumps and archives
 
 ATO reads exports column by column, so a header like `cnp` raises confidence for every value in that column, and a keyword in one column never raises a value in another.
+
+Give an export as a file. Standard input (`ato scan -`) is read as plain text, so ATO does not know the names of its columns.
 
 - **CSV and TSV** (`.csv`, `.tsv`, `.tab`): the first line is the header unless it looks like data (a cell with five or more digits); the delimiter (comma, semicolon, tab or pipe) is sniffed from it. Quoted values may hold delimiters and line breaks. Without a header, columns are named `#1`, `#2` and so on.
 - **JSON Lines** (`.jsonl`, `.ndjson`): every string and number is named by its key path, such as `customer.cnp`.
@@ -28,9 +39,9 @@ ATO reads exports column by column, so a header like `cnp` raises confidence for
 
 Findings carry the column name (`column_name` in JSON), and the JSON summary groups them by file and column with counts per detector (`summary.columns`). Column headers and JSON keys also go into `ato inventory` and, for special categories such as `diagnosis`, into scan findings.
 
-Large data files are sampled: only the first `max_rows` rows of a CSV, TSV or JSON Lines file are read (default 100000; `--max-rows 0` reads every row), and the file is listed under `summary.sampled`. Data files are not skipped by `max_file_size`; SQL dumps are, so raise `max_file_size` for a large dump.
+Large data files are sampled: only the first `max_rows` rows of a CSV, TSV or JSON Lines file are read (default 100000; `--max-rows 0` reads every row), the file is listed as not read in full (`summary.sampled` in JSON), and the exit code is 3 when there are no findings. Data files are not skipped by `max_file_size`; SQL dumps are, so raise `max_file_size` for a large dump.
 
-Gzip, tar and zip files (`.gz`, `.tar`, `.tar.gz`, `.tgz`, `.zip`) are scanned inside, archives in archives too, and findings name the entry: `dump.tar.gz!/data/users.csv`. Archives are not skipped by `max_file_size`; each entry is. `exclude` patterns apply to paths inside archives. Against archive bombs, one archive with everything nested in it may produce at most `max_archive_bytes` uncompressed bytes (4 GiB) and `max_archive_entries` entries (1,000,000), nested at most `max_archive_depth` deep (3). Reading stops at a limit, the archive is listed as unreadable with the reason, and the exit code is 3 when nothing else was found.
+Gzip, tar and zip files (`.gz`, `.tar`, `.tar.gz`, `.tgz`, `.zip`, `.jar`, `.war`, `.ear`, and gzip or tar content under any other name) are scanned inside, archives in archives too, and findings name the entry: `dump.tar.gz!/data/users.csv`. Archives are not skipped by `max_file_size`; each entry is. `exclude` patterns apply to paths inside archives. Against archive bombs, one archive with everything nested in it may produce at most `max_archive_bytes` uncompressed bytes (4 GiB) and `max_archive_entries` entries (1,000,000), nested at most `max_archive_depth` deep (3). Reading stops at a limit, the archive is listed as unreadable with the reason, and the exit code is 3 when nothing else was found.
 
 ## Files that are personal data
 
@@ -60,8 +71,9 @@ ATO also reads field names from schemas and models: SQL migrations (`CREATE TABL
 ```console
 $ ato inventory --format csv db/
 Field,Table or model,Category of personal data,Special category (Art. 9),Source format,Source file,Line
-first_name,patients,name,,sql,db/migrations/001_patients.sql,3
-diagnosis,patients,special-category,health,sql,db/migrations/001_patients.sql,4
+first_name,patients,name,,sql,migrations/001_patients.sql,3
+diagnosis,patients,special-category,health,sql,migrations/001_patients.sql,4
+email,patients,contact,,sql,migrations/001_patients.sql,5
 ```
 
 ## A data map for the record of processing
@@ -75,6 +87,8 @@ For each store the map also shows whether the code can erase a person's data (GD
 no-erasure-path = true
 no-retention = true
 ```
+
+The map ends with what it does not cover: how many schemas it read, files that were not read, and models in formats ATO recognises and does not read (SQLModel, Doctrine XML, Frappe DocType). When something was not read, `ato map` exits 3 and still writes the map. "Not determined" under erasure or retention means that ATO found no code it understands that removes the data, not that there is none.
 
 The map is a draft for the record of processing activities (GDPR Art. 30). Purposes, legal bases and retention periods need a person; naming a recipient in code does not prove personal data goes to it.
 
@@ -103,10 +117,23 @@ A finding is high when the store is linked to personal data, and medium otherwis
 
 ```text
 $ ato scan infra/
-infra/main.tf
-  9:1  high    Data store outside the EEA  aws_s3_bucket.customer_exports
+high    Data store outside the EEA: 1 in 1 file
+high    Data store without a retention limit: 1 in 1 file
+
+high    Data store outside the EEA: 1 in 1 file
+  main.tf
+    5:1  aws_s3_bucket.customer_exports
           region us-east-1 is outside the EEA (from the aws provider block); linked to personal data: tagged data_classification with "pii"
+
+high    Data store without a retention limit: 1 in 1 file
+  main.tf
+    5:1  aws_s3_bucket.customer_exports
+          no lifecycle rule expires objects, so they are kept forever; linked to personal data: tagged data_classification with "pii"
+
+2 findings in 1 file · 1 file scanned
 ```
+
+Paths are relative to the folder you scan.
 
 `ato inventory --format json` lists every store under `stores`, with its regions and a yes, no or unknown for each setting. A `module` block whose source is not read (a registry or git module) is listed as type `module` with its source and the setting-like arguments it passes, every setting unknown, when its source, label or arguments point to a data store; a local module that was scanned is read as its own folder. The supported resource types are listed in [docs/DETECTORS.md](DETECTORS.md#terraform-data-stores); how the reader works and where it stops is in [docs/adr/0004-terraform-stores.md](adr/0004-terraform-stores.md).
 
@@ -125,8 +152,9 @@ Session replay (Hotjar, FullStory, LogRocket, Microsoft Clarity, Smartlook, Post
 The finding names the sink (`log`, `error-tracker`, `analytics` or `session-replay`) and shows the expression passed or the setting, never a value. Names that are about a value rather than the value (`isEmail`, `emailTemplate`, `len(user.email)`, `hash(user.phone)`) are left alone, and ambiguous words such as `address` count only on a person (`customer.address`, not `server.address`). Switch these findings off with `log-sink = false` under `[detectors]`.
 
 ```text
-app/signup.py
-  42:30  medium  Personal data written to a log  user.email
+medium  Personal data written to a log: 1 in 1 file
+  app/signup.py
+    9:35  user.email
           the name contains "email"; passed to logger.info, which writes to a log
 ```
 

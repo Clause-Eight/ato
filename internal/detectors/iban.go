@@ -23,17 +23,9 @@ func init() {
 		Keywords:    []string{"iban", "account", "cont bancar", "bankszámla", "bankszamla", "сметка"},
 		Concepts:    []Concept{BankAccount},
 		Base:        domain.High,
-		Samples: map[string]bool{
-			"DE89370400440532013000":      true,
-			"GB82WEST12345698765432":      true,
-			"GB29NWBK60161331926819":      true,
-			"FR1420041010050500013M02606": true,
-			"RO49AAAA1B31007593840000":    true,
-			"NL91ABNA0417164300":          true,
-			"BE68539007547034":            true,
-		},
-		TrimGroups: true,
-		Validation: "country length, national account layout and mod-97 check are valid",
+		Samples:     sampleIBANs,
+		TrimGroups:  true,
+		Validation:  "country length, national account layout and mod-97 check are valid",
 	})
 }
 

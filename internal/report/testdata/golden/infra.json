@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.2",
+  "schema_version": "2.3",
   "tool": {
     "name": "ato",
     "version": "test"
@@ -10,7 +10,8 @@
     "files_skipped": [],
     "unreadable": [],
     "ignored": 0,
-    "baselined": 0
+    "baselined": 0,
+    "complete": true
   },
   "findings": [
     {

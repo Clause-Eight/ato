@@ -51,8 +51,14 @@ func TestBoundariesRejectLongerTokens(t *testing.T) {
 	if fs := scan(t, "a.txt", "x1234567 12345677 ID1234567\n"); len(fs) != 0 {
 		t.Fatalf("expected none, got %+v", fs)
 	}
-	if fs := scan(t, "a.txt", "x = 3.1234567 and 1234567.5 and 1,1234567 and {-1234567, -1234567}\n"); len(fs) != 0 {
+	if fs := scan(t, "a.txt", "x = 3.1234567 and 1234567.5 and {-1234567, -1234567}\n"); len(fs) != 0 {
 		t.Fatalf("digits of a decimal number are not values: %+v", fs)
+	}
+	if fs := scan(t, "a.txt", "1,1234567\n1234567,1\n"); len(fs) != 2 {
+		t.Fatalf("a comma separates values: %+v", fs)
+	}
+	if fs := scan(t, "a.csv", "a;b\n1,1234567;x\n1234567,1;x\n"); len(fs) != 0 {
+		t.Fatalf("a cell with a decimal comma is a number: %+v", fs)
 	}
 	if fs := scan(t, "a.txt", "end of sentence 1234567. Next, 1234567, done\n"); len(fs) != 2 {
 		t.Fatalf("a full stop or comma after a value is a boundary: %+v", fs)
@@ -152,8 +158,11 @@ func TestScanFolderSkipsBinaryAndBigFiles(t *testing.T) {
 func TestVeryLongLinesDoNotFail(t *testing.T) {
 	line := strings.Repeat("a", 3<<20) + " 1234567\n" + "1234567\n"
 	fs := scan(t, "a.txt", line)
-	if len(fs) != 1 || fs[0].Location.Line != 2 {
+	if len(fs) != 2 || fs[0].Location.Line != 1 || fs[0].Location.Column != 3<<20+2 || fs[1].Location.Line != 2 {
 		t.Fatalf("got %+v", fs)
+	}
+	if s := fs[0].Span; line[s.Start:s.End] != "1234567" {
+		t.Fatalf("the span is not the value's place in the line: %+v", s)
 	}
 }
 

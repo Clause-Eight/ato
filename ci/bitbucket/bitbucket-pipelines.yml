@@ -1,5 +1,5 @@
 # Example step for Bitbucket Pipelines that scans with ATO. Set ATO_VERSION to a release tag or commit
-# (default: main). PII_EU_VERSION is deprecated and still read when ATO_VERSION is not set.
+# (default: the latest release). PII_EU_VERSION is deprecated and still read when ATO_VERSION is not set.
 definitions:
   steps:
     - step: &ato
@@ -7,7 +7,7 @@ definitions:
         image: golang:1.24
         script:
           - if [ -z "${ATO_VERSION:-}" ] && [ -n "${PII_EU_VERSION:-}" ]; then echo "ato: PII_EU_VERSION is deprecated; set ATO_VERSION" >&2; ATO_VERSION="$PII_EU_VERSION"; fi
-          - export ATO_VERSION="${ATO_VERSION:-main}"
+          - export ATO_VERSION="${ATO_VERSION:-latest}"
           - go install "github.com/Clause-Eight/ato/v2/cmd/ato@${ATO_VERSION}"
           - ato scan --format json --output ato.json . || code=$?
           - ato scan .

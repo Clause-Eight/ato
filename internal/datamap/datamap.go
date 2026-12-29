@@ -75,6 +75,8 @@ type Recipient struct {
 	Purpose  string
 	EEA      bool
 	Evidence []domain.Location
+	// TestOnly is set when only tests, fixtures or examples name it.
+	TestOnly bool
 }
 
 // Input is what a scan collected.
@@ -135,10 +137,11 @@ func Build(in Input) Map {
 		}
 		r := recipients[c.Name][u.Name]
 		if r == nil {
-			r = &Recipient{Name: u.Name, Purpose: u.Purpose, EEA: u.EEA}
+			r = &Recipient{Name: u.Name, Purpose: u.Purpose, EEA: u.EEA, TestOnly: true}
 			recipients[c.Name][u.Name] = r
 		}
 		r.Evidence = append(r.Evidence, u.Location)
+		r.TestOnly = r.TestOnly && u.TestPath
 	}
 	for _, s := range in.Infra {
 		c := get(s.Location.Path)

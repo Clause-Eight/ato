@@ -11,7 +11,9 @@ import (
 	"github.com/Clause-Eight/ato/v2/internal/baseline"
 	"github.com/Clause-Eight/ato/v2/internal/config"
 	"github.com/Clause-Eight/ato/v2/internal/domain"
+	"github.com/Clause-Eight/ato/v2/internal/engine"
 	"github.com/Clause-Eight/ato/v2/internal/fix"
+	"github.com/Clause-Eight/ato/v2/internal/report"
 )
 
 // runFix replaces the values a scan would report with synthetic ones. Only test, fixture and example paths
@@ -66,19 +68,22 @@ func runFix(args []string, stdout, stderr io.Writer) (int, error) {
 	}
 
 	var files []fix.File
-	unreadable := len(res.Summary.Unreadable)
+	var onDisk []string
+	masker := namesMasker(cfg)
+	res.Summary.Settings = settingsInUse(f, cfg, root)
+	summary := engine.Mask(masker, res.Summary)
 	for _, p := range paths {
 		data, err := os.ReadFile(diskPath(root, p))
 		if err != nil {
-			fmt.Fprintf(stderr, "ato: could not read %s (%s)\n", p, err)
-			unreadable++
+			summary.Unreadable = append(summary.Unreadable, domain.Skipped{Path: masker.Text(p), Reason: "it could not be opened"})
 			continue
 		}
-		files = append(files, fix.File{Path: p, Content: data, Replace: byPath[p], All: everything[p]})
+		onDisk = append(onDisk, diskPath(root, p))
+		files = append(files, fix.File{Path: masker.Text(p), Content: data, Replace: byPath[p], All: everything[p]})
 	}
 
 	var replaced, changedFiles, unmarked, stale, unfixable int
-	for _, o := range fix.Run(files) {
+	for i, o := range fix.Run(files) {
 		stale += o.Stale
 		unfixable += o.Unfixable
 		if len(o.Changes) == 0 {
@@ -92,19 +97,17 @@ func runFix(args []string, stdout, stderr io.Writer) (int, error) {
 			}
 		}
 		if f.dryRun {
-			fmt.Fprint(stdout, o.Diff)
+			fmt.Fprint(stdout, masker.Lines(o.Diff))
 			continue
 		}
-		if err := writeKeepingMode(diskPath(root, o.Path), o.Content); err != nil {
+		if err := writeKeepingMode(onDisk[i], o.Content); err != nil {
 			return 0, fmt.Errorf("cannot write %s: %w", o.Path, err)
 		}
 		fmt.Fprintf(stdout, "%s: replaced %d %s\n", o.Path, len(o.Changes), plural(len(o.Changes), "value", "values"))
 	}
 	fmt.Fprintln(stdout, fixSummary(f.dryRun, replaced, changedFiles, outside, unmarked, stale, unfixable))
-	if unreadable > 0 {
-		return ExitIncomplete, nil
-	}
-	return ExitClean, nil
+	printLines(stdout, append(report.UnreadLines(summary), report.SettingsLines(summary)...))
+	return exitFor(summary, cfg, f), nil
 }
 
 func fixSummary(dryRun bool, replaced, files, outside, unmarked, stale, unfixable int) string {

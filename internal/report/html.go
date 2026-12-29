@@ -4,62 +4,46 @@ import (
 	"embed"
 	"html/template"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
-
-	"github.com/Clause-Eight/ato/v2/internal/domain"
 )
 
 //go:embed html/*
 var htmlFiles embed.FS
 
-var htmlTemplates = template.Must(template.New("").Funcs(template.FuncMap{"join": strings.Join}).ParseFS(htmlFiles, "html/*.html"))
+var htmlTemplates = template.Must(template.New("").Funcs(template.FuncMap{"join": strings.Join, "answer": answerOf, "name": breakable}).ParseFS(htmlFiles, "html/*.html"))
 
-func init() { register("html", writeHTML) }
-
-func htmlCSS() template.CSS {
-	css, _ := htmlFiles.ReadFile("html/style.css")
+// htmlCSS is one of the embedded style sheets, written into the page so that it loads nothing.
+func htmlCSS(name string) template.CSS {
+	css, _ := htmlFiles.ReadFile("html/" + name)
 	return template.CSS(css)
 }
 
-type labelCount struct {
-	Label, Country string
-	Count          int
-}
+var identifier = regexp.MustCompile(`^[\w.$-]+$`)
 
-// writeHTML writes one self-contained page for people who do not use the command line. It loads nothing from
-// the network, and its content security policy forbids it to.
-func writeHTML(w io.Writer, r Report, _ Options) error {
-	files := map[string]bool{}
-	counts := map[[2]string]int{}
-	high := 0
-	for _, f := range r.Findings {
-		files[f.Location.Path] = true
-		counts[[2]string{f.Title(), strings.Join(f.Countries(), ", ")}]++
-		if f.Confidence == domain.High {
-			high++
-		}
+// breakable lets a long name break after an underscore or a dot. Any other text, such as an address with an @, stays
+// in one piece, so that a search of the page for a found value still finds it.
+func breakable(s string) template.HTML {
+	if !identifier.MatchString(s) {
+		return template.HTML(template.HTMLEscapeString(s))
 	}
-	byLabel := make([]labelCount, 0, len(counts))
-	for k, n := range counts {
-		byLabel = append(byLabel, labelCount{Label: k[0], Country: k[1], Count: n})
-	}
-	sort.Slice(byLabel, func(i, j int) bool {
-		if byLabel[i].Count != byLabel[j].Count {
-			return byLabel[i].Count > byLabel[j].Count
-		}
-		return byLabel[i].Label < byLabel[j].Label
-	})
-	return htmlTemplates.ExecuteTemplate(w, "findings.html", map[string]any{
-		"CSS": htmlCSS(), "Tool": Product, "Version": r.Version, "Root": r.Root, "Findings": r.Findings,
-		"Files": len(files), "Scanned": r.Summary.FilesScanned, "High": high, "ByLabel": byLabel, "Unreadable": r.Summary.Unreadable,
-	})
+	return template.HTML(strings.NewReplacer("_", "_<wbr>", ".", ".<wbr>").Replace(s))
 }
 
 type containerRow struct {
 	Name       string
 	Categories []string
-	Count      int
+	Fields     []fieldView
+	In         *place
+}
+
+type inventoryPage struct {
+	CSS                 template.CSS
+	Tool, Version, Read string
+	Fields, Special     int
+	Containers          []containerRow
+	notLookedAt
 }
 
 func writeInventoryHTML(w io.Writer, inv Inventory) error {
@@ -75,7 +59,6 @@ func writeInventoryHTML(w io.Writer, inv Inventory) error {
 			row = &containerRow{Name: name}
 			rows[name] = row
 		}
-		row.Count++
 		cat := string(e.Classification.Category)
 		if e.Classification.Special != "" {
 			cat = string(e.Classification.Special) + " (" + e.Classification.Special.Article() + ")"
@@ -84,16 +67,18 @@ func writeInventoryHTML(w io.Writer, inv Inventory) error {
 		if !containsString(row.Categories, cat) {
 			row.Categories = append(row.Categories, cat)
 		}
+		row.Fields = append(row.Fields, fieldView{Name: e.Field.Name, Kind: cat, Special: e.Classification.Special != "", Where: placeOf(e.Field.Location)})
 	}
 	containers := make([]containerRow, 0, len(rows))
 	for _, r := range rows {
 		sort.Strings(r.Categories)
+		r.In = sameFile(r.Fields)
 		containers = append(containers, *r)
 	}
 	sort.Slice(containers, func(i, j int) bool { return containers[i].Name < containers[j].Name })
-	return htmlTemplates.ExecuteTemplate(w, "inventory.html", map[string]any{
-		"CSS": htmlCSS(), "Tool": Product, "Version": inv.Version, "Entries": inv.Entries,
-		"Containers": containers, "Special": special, "Files": inv.Files,
+	return htmlTemplates.ExecuteTemplate(w, "inventory.html", inventoryPage{
+		CSS: htmlCSS("style.css"), Tool: Product, Version: inv.Version, Fields: len(inv.Entries), Special: special,
+		Containers: containers, Read: schemasRead(inv.Summary), notLookedAt: whatWasNotLookedAt(inv.Summary),
 	})
 }
 

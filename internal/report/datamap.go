@@ -11,7 +11,7 @@ import (
 )
 
 // MapSchemaVersion is the version of the JSON data map, versioned like the findings report.
-const MapSchemaVersion = "2.0"
+const MapSchemaVersion = "2.1"
 
 // MapFormats are the formats `ato map` writes.
 var MapFormats = []string{"json", "markdown", "html"}
@@ -21,6 +21,7 @@ type DataMap struct {
 	Tool    string
 	Version string
 	Map     datamap.Map
+	Summary domain.Summary
 	// Previous is the saved map this one is compared with, or nil. Only the HTML page uses it.
 	Previous     *datamap.Map
 	PreviousName string
@@ -31,6 +32,7 @@ type jsonMap struct {
 	Tool          jsonTool        `json:"tool"`
 	Categories    []string        `json:"categories"`
 	Components    []jsonComponent `json:"components"`
+	Coverage      *jsonCoverage   `json:"coverage,omitempty"`
 }
 
 type jsonComponent struct {
@@ -90,6 +92,7 @@ type jsonRecipient struct {
 	Purpose  string      `json:"purpose"`
 	EEA      bool        `json:"established_in_eea"`
 	Evidence []jsonPlace `json:"evidence"`
+	TestOnly bool        `json:"test_only,omitempty"`
 }
 
 type jsonPlace struct {
@@ -138,7 +141,7 @@ func ReadMap(r io.Reader) (datamap.Map, error) {
 			comp.Sinks = append(comp.Sinks, datamap.Sink{Label: s.Label, Category: s.Category, Location: domain.Location{Path: s.Path, Line: s.Line}})
 		}
 		for _, r := range c.Recipients {
-			rec := datamap.Recipient{Name: r.Name, Purpose: r.Purpose, EEA: r.EEA}
+			rec := datamap.Recipient{Name: r.Name, Purpose: r.Purpose, EEA: r.EEA, TestOnly: r.TestOnly}
 			for _, e := range r.Evidence {
 				rec.Evidence = append(rec.Evidence, domain.Location{Path: e.Path, Line: e.Line})
 			}
@@ -153,7 +156,7 @@ func ReadMap(r io.Reader) (datamap.Map, error) {
 }
 
 func toJSONMap(m DataMap) jsonMap {
-	out := jsonMap{SchemaVersion: MapSchemaVersion, Tool: jsonTool{Name: m.Tool, Version: m.Version}, Categories: strs(m.Map.Categories()), Components: []jsonComponent{}}
+	out := jsonMap{SchemaVersion: MapSchemaVersion, Tool: jsonTool{Name: m.Tool, Version: m.Version}, Categories: strs(m.Map.Categories()), Components: []jsonComponent{}, Coverage: coverage(m.Summary)}
 	for _, c := range m.Map.Components {
 		jc := jsonComponent{Name: c.Name, Stores: []jsonMapStore{}, Sinks: []jsonSink{}, Recipients: []jsonRecipient{}}
 		for _, s := range c.Stores {
@@ -170,7 +173,7 @@ func toJSONMap(m DataMap) jsonMap {
 			jc.Sinks = append(jc.Sinks, jsonSink{Label: s.Label, Category: s.Category, Path: s.Location.Path, Line: s.Location.Line})
 		}
 		for _, r := range c.Recipients {
-			jr := jsonRecipient{Name: r.Name, Purpose: r.Purpose, EEA: r.EEA, Evidence: []jsonPlace{}}
+			jr := jsonRecipient{Name: r.Name, Purpose: r.Purpose, EEA: r.EEA, Evidence: []jsonPlace{}, TestOnly: r.TestOnly}
 			for _, e := range r.Evidence {
 				jr.Evidence = append(jr.Evidence, jsonPlace{Path: e.Path, Line: e.Line})
 			}
@@ -209,7 +212,7 @@ func removalText(assessed bool, rs []domain.Removal) string {
 	case !assessed:
 		return "–"
 	case len(rs) == 0:
-		return "none found"
+		return "not determined"
 	}
 	text := fmt.Sprintf("%s (`%s:%d`)", rs[0].How, rs[0].Location.Path, rs[0].Location.Line)
 	if len(rs) > 1 {
@@ -237,8 +240,7 @@ func markdownMap(m DataMap) string {
 	b.WriteString("# Data map\n\n")
 	fmt.Fprintf(&b, "Drafted by %s %s from the code. It is a starting point for the record of processing activities (GDPR Art. 30): review purposes, legal bases and retention periods, which code cannot show. Erasure and retention show whether the code has a path that removes the data, not that it runs.\n\n", Product, m.Version)
 	if len(m.Map.Components) == 0 {
-		b.WriteString("No personal data, logging of personal data or third-party recipients found.\n")
-		return b.String()
+		b.WriteString("Nothing to map in what was read.\n\n")
 	}
 	if cats := m.Map.Categories(); len(cats) > 0 {
 		fmt.Fprintf(&b, "Categories of personal data: %s.\n\n", strings.Join(cats, ", "))
@@ -259,7 +261,7 @@ func markdownMap(m DataMap) string {
 		if len(c.Recipients) > 0 {
 			b.WriteString("| Recipient | Purpose | Established in the EEA | Where |\n|---|---|---|---|\n")
 			for _, r := range c.Recipients {
-				fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", r.Name, r.Purpose, eeaText(r.EEA), places(r.Evidence, 3))
+				fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", testOnly(r), r.Purpose, eeaText(r.EEA), places(r.Evidence, 3))
 			}
 			b.WriteString("\n")
 		}
@@ -278,6 +280,14 @@ func markdownMap(m DataMap) string {
 			b.WriteString("\n")
 		}
 	}
+	b.WriteString("## What this map does not cover\n\n" + schemasRead(m.Summary) + "\n\n")
+	b.WriteString("\"Not determined\" means that ATO found no code it understands that removes the data, not that there is none.\n")
+	if lines := append(UnreadLines(m.Summary), SettingsLines(m.Summary)...); len(lines) > 0 {
+		b.WriteString("\n")
+		for _, l := range lines {
+			b.WriteString("- " + upperFirst(l) + "\n")
+		}
+	}
 	return b.String()
 }
 
@@ -286,6 +296,14 @@ func yesNo(b bool) string {
 		return "yes"
 	}
 	return "no"
+}
+
+// testOnly is a recipient's name, with a remark when only tests name it.
+func testOnly(r datamap.Recipient) string {
+	if r.TestOnly {
+		return r.Name + " (only in tests)"
+	}
+	return r.Name
 }
 
 func dash(s string) string {

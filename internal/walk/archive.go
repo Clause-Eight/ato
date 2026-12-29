@@ -76,27 +76,42 @@ type Outcome struct {
 	Unreadable []domain.Skipped
 }
 
-// IsArchive reports whether a file name is a gzip, tar or zip file, which is scanned inside.
-func IsArchive(name string) bool {
-	n := strings.ToLower(name)
-	return strings.HasSuffix(n, ".tar") || strings.HasSuffix(n, ".tgz") || strings.HasSuffix(n, ".gz") || strings.HasSuffix(n, ".zip")
-}
+// zipExts are zip files by name. Java archives are zip files of classes, settings and resources.
+var zipExts = []string{".zip", ".jar", ".war", ".ear"}
 
-// unopened are formats that often hold personal data and that ATO does not open: office documents, PDFs and
-// compression formats other than gzip, tar and zip. Skipping one makes a scan incomplete.
-var unopened = []string{".pdf", ".doc", ".docx", ".xls", ".xlsx", ".xlsm", ".ppt", ".pptx", ".odt", ".ods", ".odp", ".rtf",
-	".7z", ".rar", ".bz2", ".xz", ".zst", ".lz4", ".sqlite", ".db", ".mdb", ".accdb", ".parquet", ".avro"}
+func isZip(name string) bool { return hasSuffix(name, zipExts) }
 
-// Unopened reports whether a file is in a format ATO does not open but that often holds personal data.
-func Unopened(name string) bool {
+func hasSuffix(name string, exts []string) bool {
 	n := strings.ToLower(name)
-	for _, ext := range unopened {
+	for _, ext := range exts {
 		if strings.HasSuffix(n, ext) {
 			return true
 		}
 	}
 	return false
 }
+
+// IsArchive reports whether a file name is a gzip, tar or zip file, which is scanned inside.
+func IsArchive(name string) bool {
+	return isZip(name) || hasSuffix(name, []string{".tar", ".tgz", ".gz"})
+}
+
+// ArchiveContent reports whether content is a gzip or tar file whatever its name, such as a rotated log.
+func ArchiveContent(r *bufio.Reader) bool {
+	head, _ := r.Peek(512)
+	return isGzip(head) || isTar(head)
+}
+
+func isGzip(head []byte) bool { return bytes.HasPrefix(head, []byte{0x1f, 0x8b, 0x08}) }
+
+// unopened are formats that often hold personal data and that ATO does not open: office documents, PDFs and
+// compression formats other than gzip, tar and zip. Skipping one makes a scan incomplete.
+var unopened = []string{".pdf", ".doc", ".docx", ".xls", ".xlsx", ".xlsm", ".ppt", ".pptx", ".odt", ".ods", ".odp", ".rtf",
+	".7z", ".rar", ".bz2", ".tbz2", ".xz", ".txz", ".zst", ".lz4", ".sqlite", ".sqlite3", ".db", ".db3", ".mdb", ".accdb", ".dbf",
+	".parquet", ".avro", ".orc", ".xlsb", ".msg", ".pst"}
+
+// Unopened reports whether a file is in a format ATO does not open but that often holds personal data.
+func Unopened(name string) bool { return hasSuffix(name, unopened) }
 
 // VisitArchive reads the archive rel from r and calls fn for every regular file inside, opening nested
 // archives up to the depth limit. Excludes apply to paths inside the archive; includes selected the archive.
@@ -107,7 +122,7 @@ func VisitArchive(rel string, r io.Reader, opts Options, fn VisitFunc) (Outcome,
 	}
 	v := &visitor{fn: fn, exc: exc, maxFile: opts.MaxFileSize, budget: newBudget(opts.Limits)}
 	if err := v.archive(rel, path.Base(rel), r, 1); err != nil {
-		v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: err.Error()})
+		v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: Reason(err)})
 	}
 	return v.out, nil
 }
@@ -152,12 +167,14 @@ type visitor struct {
 // archive reads one gzip, tar or zip file at the given depth.
 func (v *visitor) archive(rel, name string, r io.Reader, depth int) error {
 	lower := strings.ToLower(name)
-	if strings.HasSuffix(lower, ".zip") {
+	if isZip(name) {
 		return v.zip(rel, r, depth)
 	}
-	if !strings.HasSuffix(lower, ".gz") && !strings.HasSuffix(lower, ".tgz") {
-		return v.tar(rel, r, depth)
+	in := bufio.NewReaderSize(r, 64<<10)
+	if head, _ := in.Peek(3); !hasSuffix(name, []string{".gz", ".tgz"}) && !isGzip(head) {
+		return v.tar(rel, in, depth)
 	}
+	r = in
 	zr, err := gzip.NewReader(r)
 	if err != nil {
 		return fmt.Errorf("not a valid gzip file: %w", err)
@@ -234,7 +251,7 @@ func (v *visitor) zip(rel string, r io.Reader, depth int) error {
 		}
 		rc, err := f.Open()
 		if err != nil {
-			v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: member, Reason: "cannot open: " + err.Error()})
+			v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: member, Reason: "cannot open: " + Reason(err)})
 			continue
 		}
 		err = v.entry(member, name, counted{rc, v.budget}, int64(f.UncompressedSize64), depth)
@@ -248,14 +265,16 @@ func (v *visitor) zip(rel string, r io.Reader, depth int) error {
 
 // entry hands one file to fn, or opens it when it is an archive itself. Only limit errors are returned.
 func (v *visitor) entry(rel, name string, r io.Reader, size int64, depth int) error {
-	if IsArchive(name) {
+	in := bufio.NewReaderSize(r, 4<<10)
+	r = in
+	if IsArchive(name) || ArchiveContent(in) {
 		if depth >= v.budget.lim.MaxDepth {
 			v.out.Skipped = append(v.out.Skipped, domain.Skipped{Path: rel, Reason: fmt.Sprintf("archive nested more than %d deep (max_archive_depth)", v.budget.lim.MaxDepth), NotRead: true})
 			return nil
 		}
 		err := v.archive(rel, path.Base(name), r, depth+1)
 		if err != nil && !IsLimit(err) {
-			v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: err.Error()})
+			v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: Reason(err)})
 			return nil
 		}
 		return err
@@ -288,7 +307,7 @@ func (v *visitor) readError(rel string, err error) error {
 	if IsLimit(err) {
 		return err
 	}
-	v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: "read error: " + err.Error()})
+	v.out.Unreadable = append(v.out.Unreadable, domain.Skipped{Path: rel, Reason: "read error: " + Reason(err)})
 	return nil
 }
 

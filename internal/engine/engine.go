@@ -7,10 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/Clause-Eight/ato/v2/internal/detectors"
 	"github.com/Clause-Eight/ato/v2/internal/domain"
@@ -20,9 +23,6 @@ import (
 	"github.com/Clause-Eight/ato/v2/internal/schema"
 	"github.com/Clause-Eight/ato/v2/internal/walk"
 )
-
-// maxLine caps how much of one line is read; the rest of a very long line is skipped.
-const maxLine = 1 << 20
 
 // Request describes one scan of a folder, file or saved container image. SpecialCategories reports schema
 // fields holding GDPR Art. 9 data as findings; Inventory collects every personal-data field from schemas,
@@ -48,6 +48,9 @@ type Request struct {
 	Infra []string
 	// Files names the file-level detectors to run, such as database-dump (ADR 13).
 	Files []string
+	// ModelsUnread lists the models in formats ATO recognises and does not read as not read, for reports built from
+	// models: the inventory and the data map.
+	ModelsUnread bool
 	// Records names the checks on records holding Art. 9 data to run, such as hl7-patient.
 	Records []string
 }
@@ -79,8 +82,11 @@ type fileResult struct {
 	uses     []domain.RecipientUse
 	evidence []lifecycle.Evidence
 	tf       *infra.File
-	layer    int
-	name     string
+	// model is set for a model in a format ATO does not read; schema when fields were read from a schema or model.
+	model  *domain.Skipped
+	schema bool
+	layer  int
+	name   string
 }
 
 // batch is what one job scanned: a file, every entry of an archive, or an image layer.
@@ -94,7 +100,7 @@ type batch struct {
 func (b *batch) add(rel string, fr fileResult, skip *domain.Skipped, err error) {
 	switch {
 	case err != nil && !walk.IsLimit(err):
-		b.unreadable = append(b.unreadable, domain.Skipped{Path: rel, Reason: err.Error()})
+		b.unreadable = append(b.unreadable, domain.Skipped{Path: rel, Reason: walk.Reason(err)})
 	case skip != nil:
 		b.skipped = append(b.skipped, *skip)
 	default:
@@ -108,13 +114,15 @@ func (b *batch) add(rel string, fr fileResult, skip *domain.Skipped, err error) 
 
 // Scan lists files, scans them in parallel and returns sorted findings.
 func Scan(req Request) (Result, error) {
-	files, skipped, err := walk.Files(req.Root, req.Walk)
+	list, err := walk.List(req.Root, req.Walk)
 	if err != nil {
 		return Result{}, err
 	}
-	batches := parallel(len(files), req.Workers, func(i int) batch { return scanFile(files[i], req) })
-	batches = append(batches, batch{skipped: skipped})
-	return fold(batches, req), nil
+	batches := parallel(len(list.Files), req.Workers, func(i int) batch { return scanFile(list.Files[i], req) })
+	batches = append(batches, batch{skipped: list.Skipped, unreadable: list.Unreadable})
+	res := fold(batches, req)
+	res.Summary.LeftOut = list.LeftOut
+	return res, nil
 }
 
 // ScanImage scans a container image saved with `docker save`, layer by layer in parallel. A file deleted or
@@ -199,6 +207,7 @@ func parallel(n, workers int, job func(int) batch) []batch {
 
 func fold(batches []batch, req Request) Result {
 	var res Result
+	var names []string
 	var entries []domain.InventoryEntry
 	var evidence []lifecycle.Evidence
 	var tfFiles []*infra.File
@@ -208,7 +217,11 @@ func fold(batches []batch, req Request) Result {
 		if req.file(IDScanDetector) {
 			res.Findings = append(res.Findings, idScanFindings(b)...)
 		}
+		for _, k := range append(append([]domain.Skipped{}, b.skipped...), b.unreadable...) {
+			names = append(names, k.Path)
+		}
 		for _, fr := range b.files {
+			names = append(names, fr.rel)
 			if fr.notRead == nil {
 				res.Summary.FilesScanned++
 			}
@@ -218,6 +231,12 @@ func fold(batches []batch, req Request) Result {
 			evidence = append(evidence, fr.evidence...)
 			if fr.tf != nil {
 				tfFiles = append(tfFiles, fr.tf)
+			}
+			if fr.model != nil {
+				res.Summary.FilesSkipped = append(res.Summary.FilesSkipped, *fr.model)
+			}
+			if fr.schema {
+				res.Summary.Schemas++
 			}
 			if fr.sampled != nil {
 				res.Summary.Sampled = append(res.Summary.Sampled, *fr.sampled)
@@ -241,6 +260,7 @@ func fold(batches []batch, req Request) Result {
 		res.Lifecycle = assessLifecycle(entries, evidence)
 		res.Findings = append(res.Findings, lifecycleFindings(entries, res.Lifecycle, req)...)
 	}
+	res.Findings = append(res.Findings, nameFindings(names, req.Detectors)...)
 	sortFindings(res.Findings)
 	sortRecipients(res.Recipients)
 	sortSkipped(res.Summary.FilesSkipped)
@@ -258,12 +278,13 @@ func scanFile(f walk.File, req Request) batch {
 		return b
 	}
 	defer fh.Close()
-	if !walk.IsArchive(f.Rel) {
-		fr, skip, err := scanContent(f.Rel, fh, req)
+	r := bufio.NewReaderSize(fh, 64<<10)
+	if !walk.IsArchive(f.Rel) && !walk.ArchiveContent(r) {
+		fr, skip, err := scanContent(f.Rel, r, req)
 		b.add(f.Rel, fr, skip, err)
 		return b
 	}
-	out, err := walk.VisitArchive(f.Rel, fh, req.Walk, func(e walk.Entry, r io.Reader) error {
+	out, err := walk.VisitArchive(f.Rel, r, req.Walk, func(e walk.Entry, r io.Reader) error {
 		fr, skip, err := scanContent(e.Rel, r, req)
 		b.add(e.Rel, fr, skip, err)
 		return err
@@ -280,14 +301,21 @@ func scanFile(f walk.File, req Request) batch {
 // text line by line. Binary content is skipped.
 func scanContent(rel string, content io.Reader, req Request) (fileResult, *domain.Skipped, error) {
 	r := bufio.NewReaderSize(content, 64<<10)
-	head, _ := r.Peek(8000)
+	head, _ := r.Peek(headSize)
+	if appleDouble(rel, head) {
+		return fileResult{}, &domain.Skipped{Path: rel, Reason: "file attributes added by macOS"}, nil
+	}
 	if format := binaryFormat(rel, head, req); format != "" {
 		return scanBinary(format, rel, r, req)
 	}
-	if walk.IsBinary(head) {
-		if walk.Unopened(rel) {
-			return fileResult{}, &domain.Skipped{Path: rel, Reason: "a document format ATO does not open", NotRead: true}, nil
-		}
+	r, ok := readable(r)
+	switch {
+	case ok:
+	case walk.Unopened(rel) || bytes.HasPrefix(head, []byte("%PDF-")):
+		return fileResult{}, &domain.Skipped{Path: rel, Reason: notOpened, NotRead: true}, nil
+	case textName(rel):
+		return fileResult{}, &domain.Skipped{Path: rel, Reason: "its content is not text ATO can read", NotRead: true}, nil
+	default:
 		return fileResult{}, &domain.Skipped{Path: rel, Reason: "binary"}, nil
 	}
 	wantFields := req.fields()
@@ -303,10 +331,10 @@ func scanContent(rel string, content io.Reader, req Request) (fileResult, *domai
 		tr, err := scanText(rel, r, req.Detectors, textOptions{maxRows: req.MaxRows, records: req.Records})
 		fr := fileResult{findings: tr.all(req)}
 		if tr.sampled {
-			fr.sampled = &domain.Skipped{Path: rel, Reason: fmt.Sprintf("only the first %d rows were read (max_rows)", req.MaxRows), NotRead: true}
+			fr.sampled = &domain.Skipped{Path: rel, Reason: rowsRead(req.MaxRows), NotRead: true}
 		}
 		if wantFields {
-			fr.entries = classifyFields(tr.fields)
+			fr.entries, fr.schema = classifyFields(tr.fields), len(tr.fields) > 0
 			if req.SpecialCategories {
 				fr.findings = append(fr.findings, specialFindings(fr.entries, nil)...)
 			}
@@ -330,13 +358,20 @@ func scanContent(rel string, content io.Reader, req Request) (fileResult, *domai
 	tr, err := scanText(rel, bytes.NewReader(data), req.Detectors, textOptions{sinks: req.Sinks, records: req.Records})
 	fr := fileResult{findings: tr.all(req)}
 	if wantSchema {
-		fr.entries = inventory(rel, data)
+		fields := schema.Fields(rel, data)
+		fr.entries, fr.schema = classifyFields(fields), len(fields) > 0
+		if format := schema.Unread(rel, data); format != "" && req.ModelsUnread {
+			fr.model = &domain.Skipped{Path: rel, Reason: format + ", which ATO does not read", NotRead: true}
+		}
 		if req.SpecialCategories {
 			fr.findings = append(fr.findings, specialFindings(fr.entries, splitLines(data))...)
 		}
 	}
 	if wantRecipients {
 		fr.uses = recipients.Find(rel, data)
+		for i := range fr.uses {
+			fr.uses[i].TestPath = IsTestPath(rel)
+		}
 	}
 	if wantLifecycle {
 		fr.evidence = lifecycle.Find(rel, data)
@@ -344,6 +379,19 @@ func scanContent(rel string, content io.Reader, req Request) (fileResult, *domai
 		fr.evidence = lifecycle.FindExpiry(rel, data)
 	}
 	return fr, nil, err
+}
+
+// appleDouble reports whether a file holds the attributes of the file it is named after, as macOS writes them beside it
+// in archives and on foreign disks: ._name, starting with the format's own mark. Another file named so is read.
+func appleDouble(rel string, head []byte) bool {
+	return strings.HasPrefix(path.Base(rel), "._") && bytes.HasPrefix(head, []byte{0x00, 0x05, 0x16, 0x07})
+}
+
+func rowsRead(n int) string {
+	if n == 1 {
+		return "only the first row was read (max_rows)"
+	}
+	return fmt.Sprintf("only the first %d rows were read (max_rows)", n)
 }
 
 // ScanReader scans text line by line. path is used for locations, for recognising test folders and for
@@ -379,47 +427,75 @@ type textOptions struct {
 
 // scanText scans lines, split into columns where the format has them.
 func scanText(path string, r io.Reader, dets []detectors.Detector, opt textOptions) (textResult, error) {
-	maxRows := opt.maxRows
 	br, ok := r.(*bufio.Reader)
 	if !ok {
 		br = bufio.NewReaderSize(r, 64<<10)
 	}
 	var res textResult
-	sp := splitterFor(path)
+	sp := splitterFor(path, dets)
 	ctx := lineContext{path: path, testPath: IsTestPath(path)}
-	rows := 0
 	var calls *sinkScanner
 	if opt.sinks {
 		calls = newSinkScanner(path)
 	}
 	recs := newRecordScanner(path, opt.records)
-	for lineNo := 1; ; lineNo++ {
-		line, err := readLine(br)
+	lines := &lineReader{r: br}
+	// seam is the end of the piece before, for a value that lies across the cut.
+	rows, continued, above, seam := 0, false, "", ""
+	for lineNo := 1; ; {
+		line, more, err := lines.next()
 		if len(line) > 0 || err == nil {
-			if maxRows > 0 && rows >= maxRows && strings.TrimSpace(line) != "" {
+			if !continued && opt.maxRows > 0 && rows >= opt.maxRows && strings.TrimSpace(line) != "" {
 				res.sampled = true
 				break
 			}
 			ctx.line, ctx.number, ctx.segments = line, lineNo, nil
-			if sp != nil {
+			if sp != nil && (!continued || sp.resume()) {
 				var row bool
 				ctx.segments, row = sp.split(line, lineNo)
-				if row {
+				if row && !continued {
 					rows++
 				}
 			}
-			res.findings = append(res.findings, scanLine(ctx, dets)...)
-			if calls != nil {
-				res.findings = append(res.findings, calls.line(ctx)...)
+			ctx.tail = ""
+			if more && !continued {
+				ctx.tail = string(lines.carry[:maxLine-len(line)])
 			}
+			fs := scanLine(ctx, dets)
+			if calls != nil {
+				fs = append(fs, calls.line(ctx)...)
+			}
+			for i := range fs {
+				fs[i].Location.Column += ctx.columns
+				fs[i].Span.Start += ctx.offset
+				fs[i].Span.End += ctx.offset
+			}
+			if continued {
+				if over := acrossCut(ctx, seam, dets, &above); len(over) > 0 {
+					res.findings, fs = withoutParts(res.findings, over), append(over, withoutParts(fs, over)...)
+				}
+			}
+			res.findings = append(res.findings, fs...)
 			if recs != nil {
 				res.findings = append(res.findings, recs.line(ctx)...)
 			}
-			ctx.previous = line
+			if !continued {
+				above = ctx.previous
+			}
+			ctx.previous = line[max(0, len(line)-previousBytes(more)):]
 			if len(ctx.above) == recordLines {
 				ctx.above = append(ctx.above[:0], ctx.above[1:]...)
 			}
 			ctx.above = append(ctx.above, line[max(0, len(line)-aboveBytes):])
+		}
+		if continued = more; more {
+			seam = line[runeStart(line, len(line)-seamReach):]
+			ctx.offset += len(line)
+			ctx.columns += utf8.RuneCountInString(line)
+			ctx.ignoreAbove = &above
+		} else {
+			ctx.offset, ctx.columns, ctx.ignoreAbove = 0, 0, nil
+			lineNo++
 		}
 		if errors.Is(err, io.EOF) {
 			break
@@ -428,7 +504,7 @@ func scanText(path string, r io.Reader, dets []detectors.Detector, opt textOptio
 			if sp != nil {
 				res.fields = sp.fields()
 			}
-			return res, fmt.Errorf("read error at line %d: %w", lineNo, err)
+			return res, fmt.Errorf("read error at line %d: %w", ctx.number, err)
 		}
 	}
 	if sp != nil {
@@ -443,20 +519,51 @@ func scanText(path string, r io.Reader, dets []detectors.Detector, opt textOptio
 	return res, nil
 }
 
-func readLine(r *bufio.Reader) (string, error) {
-	var buf []byte
-	for {
-		chunk, isPrefix, err := r.ReadLine()
-		if len(buf) < maxLine {
-			buf = append(buf, chunk...)
-		}
-		if err != nil {
-			return string(buf), err
-		}
-		if !isPrefix {
-			return string(buf), nil
-		}
+// previousBytes is how much of a line is kept as the line before the next one: all of it, or, between the pieces of
+// one line, enough for a keyword just before the cut.
+func previousBytes(more bool) int {
+	if more {
+		return 256
 	}
+	return maxLine
+}
+
+// seamReach is how much text on each side of a cut is read again as one: longer than any value written with separators,
+// since a cut never falls inside a word.
+const seamReach = 4 << 10
+
+// acrossCut finds the values that lie across the cut between two pieces of a line: before is the end of the first piece,
+// ctx the second.
+func acrossCut(ctx lineContext, before string, dets []detectors.Detector, ignoreAbove *string) []domain.Finding {
+	after := ctx.line[:runeStart(ctx.line, min(len(ctx.line), seamReach))]
+	joined := lineContext{path: ctx.path, testPath: ctx.testPath, number: ctx.number, line: before + after, above: ctx.above, ignoreAbove: ignoreAbove}
+	var out []domain.Finding
+	for _, f := range scanLine(joined, dets) {
+		if f.Span.Start >= len(before) || f.Span.End <= len(before) {
+			continue
+		}
+		f.Location.Column += ctx.columns - utf8.RuneCountInString(before)
+		f.Span.Start += ctx.offset - len(before)
+		f.Span.End += ctx.offset - len(before)
+		out = append(out, f)
+	}
+	return out
+}
+
+// withoutParts drops the values that are a part of one found across a cut. Only the last findings can be.
+func withoutParts(fs, over []domain.Finding) []domain.Finding {
+	return slices.DeleteFunc(fs, func(f domain.Finding) bool {
+		return f.Kind == domain.KindValue && slices.ContainsFunc(over, func(o domain.Finding) bool {
+			return f.Location.Line == o.Location.Line && f.Span.Start < o.Span.End && o.Span.Start < f.Span.End
+		})
+	})
+}
+
+// runeStart is the first character boundary at or after i.
+func runeStart(s string, i int) int {
+	for i = max(i, 0); i < len(s) && !utf8.RuneStart(s[i]); i++ {
+	}
+	return i
 }
 
 func sortFindings(fs []domain.Finding) {
@@ -490,6 +597,27 @@ func sortRecipients(us []domain.RecipientUse) {
 		}
 		return us[i].Name < us[j].Name
 	})
+}
+
+// ScanStream scans what is read from r as one file called name, opening it when it is an archive.
+func ScanStream(name string, r io.Reader, req Request) (Result, error) {
+	var b batch
+	br := bufio.NewReaderSize(r, 64<<10)
+	if walk.ArchiveContent(br) {
+		out, err := walk.VisitArchive(name, br, req.Walk, func(e walk.Entry, r io.Reader) error {
+			fr, skip, err := scanContent(e.Rel, r, req)
+			b.add(e.Rel, fr, skip, err)
+			return err
+		})
+		if err != nil {
+			return Result{}, err
+		}
+		b.skipped, b.unreadable = append(b.skipped, out.Skipped...), append(b.unreadable, out.Unreadable...)
+	} else {
+		fr, skip, err := scanContent(name, br, req)
+		b.add(name, fr, skip, err)
+	}
+	return fold([]batch{b}, req), nil
 }
 
 // ScanText scans text line by line for values and, when sinks is set and path names source code, for log and

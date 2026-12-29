@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"io"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -37,7 +38,7 @@ func (p place) Href() string {
 
 func (p place) Text() string {
 	if p.Line > 0 {
-		return fmt.Sprintf("%s, line %d", p.Path, p.Line)
+		return fmt.Sprintf("%s, line\u00a0%d", p.Path, p.Line)
 	}
 	return p.Path
 }
@@ -71,6 +72,8 @@ type mapPage struct {
 	Kinds                                string
 	Special, SpecialLaw                  string
 	ChangeCount, AddedCount, RemoveCount int
+	Read, Undetermined                   string
+	notLookedAt
 }
 
 type componentView struct {
@@ -84,6 +87,7 @@ type componentView struct {
 type storeView struct {
 	Name, Kinds, Special, SpecialLaw string
 	Erasure, Retention               string
+	In                               *place // the file, when every field is in the same one
 	ErasureAt                        []place
 	RetentionAt                      []place
 	Fields                           []fieldView
@@ -170,6 +174,14 @@ func specialWords(s string) string {
 	return strings.ReplaceAll(s, "-", " ")
 }
 
+// folderName is a component in a sentence. The top folder has no name of its own.
+func folderName(comp string) string {
+	if comp == "." {
+		return "the top folder"
+	}
+	return comp
+}
+
 func upperFirst(s string) string {
 	if s == "" {
 		return s
@@ -202,13 +214,14 @@ func settingWords(s string) string {
 	case "no":
 		return "no"
 	case "unknown":
-		return "not set in the code"
+		return notDetermined + " (not set in the code)"
 	}
 	return "does not apply"
 }
 
 func writeMapHTML(w io.Writer, m DataMap) error {
-	page := mapPage{CSS: htmlCSS() + mapCSS(), Tool: Product, Version: m.Version}
+	page := mapPage{CSS: htmlCSS("style.css") + htmlCSS("map.css"), Tool: Product, Version: m.Version,
+		Read: schemasRead(m.Summary), Undetermined: undetermined(m.Map), notLookedAt: whatWasNotLookedAt(m.Summary)}
 	var cats, specials []string
 	for _, c := range m.Map.Categories() {
 		if sp, ok := strings.CutPrefix(c, string(domain.CategorySpecial)+"/"); ok {
@@ -238,9 +251,67 @@ func writeMapHTML(w io.Writer, m DataMap) error {
 	return htmlTemplates.ExecuteTemplate(w, "map.html", page)
 }
 
-func mapCSS() template.CSS {
-	css, _ := htmlFiles.ReadFile("html/map.css")
-	return template.CSS(css)
+const (
+	notDetermined = "not determined"
+	notChecked    = "not checked"
+)
+
+// answer splits off the words that say ATO could not tell, so that the page can mark them: a reader must not take
+// "not determined" for "no" or "none".
+type answer struct{ Unknown, Rest string }
+
+func answerOf(s string) answer {
+	for _, u := range []string{notDetermined, notChecked} {
+		if len(s) >= len(u) && strings.EqualFold(s[:len(u)], u) {
+			return answer{s[:len(u)], s[len(u):]}
+		}
+	}
+	return answer{Rest: s}
+}
+
+// undetermined counts the answers the code did not give, for the top of the page.
+func undetermined(m datamap.Map) string {
+	var erasure, retention, cloud int
+	for _, c := range m.Components {
+		for _, s := range c.Stores {
+			if len(s.Erasure) == 0 {
+				erasure++
+			}
+			if len(s.Retention) == 0 {
+				retention++
+			}
+		}
+		for _, s := range c.Infra {
+			if len(s.Regions) == 0 || slices.Contains([]string{s.InEEA, s.Encrypted, s.Retention, s.Public}, "unknown") {
+				cloud++
+			}
+		}
+	}
+	var out []string
+	add := func(what string, n int) {
+		if n > 0 {
+			out = append(out, fmt.Sprintf("%s %d %s", what, n, plural(n, "store", "stores")))
+		}
+	}
+	add("erasure on request for", erasure)
+	add("removal of old data for", retention)
+	add("a region or setting of", cloud)
+	if cloud > 0 {
+		out[len(out)-1] = strings.Replace(out[len(out)-1], " store", " cloud store", 1)
+	}
+	return upperFirst(joinAnd(out))
+}
+
+func sameFile(fields []fieldView) *place {
+	for _, f := range fields {
+		if f.Where.Path != fields[0].Where.Path {
+			return nil
+		}
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	return &place{Path: fields[0].Where.Path}
 }
 
 func removalWords(assessed bool, rs []domain.Removal, none string) (string, []place) {
@@ -261,8 +332,8 @@ func componentPage(c datamap.Component) componentView {
 	out := componentView{Name: c.Name}
 	for _, s := range c.Stores {
 		sv := storeView{Name: s.Name, Kinds: wordList(s.Categories, categoryWords), Special: wordList(s.Special, specialWords), SpecialLaw: articles(s.Special)}
-		sv.Erasure, sv.ErasureAt = removalWords(s.Assessed, s.Erasure, "No code found that erases a person's data.")
-		sv.Retention, sv.RetentionAt = removalWords(s.Assessed, s.Retention, "No code found that removes old data.")
+		sv.Erasure, sv.ErasureAt = removalWords(s.Assessed, s.Erasure, "Not determined: ATO found no code it understands that erases a person's data.")
+		sv.Retention, sv.RetentionAt = removalWords(s.Assessed, s.Retention, "Not determined: ATO found no code it understands that removes old data.")
 		for _, f := range s.Fields {
 			fv := fieldView{Name: f.Name, Kind: categoryWords(f.Category), Where: placeOf(f.Location)}
 			if f.Special != "" {
@@ -270,10 +341,11 @@ func componentPage(c datamap.Component) componentView {
 			}
 			sv.Fields = append(sv.Fields, fv)
 		}
+		sv.In = sameFile(sv.Fields)
 		out.Stores = append(out.Stores, sv)
 	}
 	for _, r := range c.Recipients {
-		rv := recipientView{Name: r.Name, Purpose: r.Purpose, EEA: "yes"}
+		rv := recipientView{Name: testOnly(r), Purpose: r.Purpose, EEA: "yes"}
 		if !r.EEA {
 			rv.EEA = "no: check the transfer safeguard"
 		}
@@ -289,7 +361,7 @@ func componentPage(c datamap.Component) componentView {
 	for _, s := range c.Infra {
 		regions := strings.Join(s.Regions, ", ")
 		if regions == "" {
-			regions = "not set in the code"
+			regions = settingWords("unknown")
 		}
 		out.Infra = append(out.Infra, infraView{
 			Address: s.Address, Service: strings.ReplaceAll(s.Service, "-", " "), Regions: regions,
@@ -381,7 +453,7 @@ func recipientText(r datamap.Recipient, comp string) string {
 	if r.Purpose != "" {
 		text += " (" + r.Purpose + ")"
 	}
-	text += ", named in " + comp
+	text += ", named in " + folderName(comp)
 	if !r.EEA {
 		text += ". Not established in the EEA"
 	}
@@ -409,17 +481,17 @@ func changeGroups(previous, current datamap.Map, cmp datamap.Comparison) []chang
 		where := evidence(current, ch)
 		switch ch.Kind {
 		case datamap.NewCategory:
-			groups[0].Items = append(groups[0].Items, changeItem{upperFirst(categoryWords(ch.Name)) + " in " + ch.Component + ".", where})
+			groups[0].Items = append(groups[0].Items, changeItem{upperFirst(categoryWords(ch.Name)) + " in " + folderName(ch.Component) + ".", where})
 		case datamap.NewSpecial:
-			groups[1].Items = append(groups[1].Items, changeItem{upperFirst(specialWords(ch.Name)) + " in " + ch.Component + ".", where})
+			groups[1].Items = append(groups[1].Items, changeItem{upperFirst(specialWords(ch.Name)) + " in " + folderName(ch.Component) + ".", where})
 		case datamap.NewRecipient:
 			groups[2].Items = append(groups[2].Items, changeItem{recipientText(recipientOf(current, ch.Component, ch.Name), ch.Component), where})
 		case datamap.NewStore:
-			groups[3].Items = append(groups[3].Items, changeItem{"New store " + ch.Name + " in " + ch.Component + ".", where})
+			groups[3].Items = append(groups[3].Items, changeItem{"New store " + ch.Name + " in " + folderName(ch.Component) + ".", where})
 		case datamap.NewInfra:
-			groups[3].Items = append(groups[3].Items, changeItem{"New cloud store " + ch.Name + " in " + ch.Component + ", linked to personal data.", where})
+			groups[3].Items = append(groups[3].Items, changeItem{"New cloud store " + ch.Name + " in " + folderName(ch.Component) + ", linked to personal data.", where})
 		case datamap.NewSink:
-			groups[4].Items = append(groups[4].Items, changeItem{"The code in " + ch.Component + " writes " + categoryWords(ch.Name) + " to logs or telemetry.", where})
+			groups[4].Items = append(groups[4].Items, changeItem{"The code in " + folderName(ch.Component) + " writes " + categoryWords(ch.Name) + " to logs or telemetry.", where})
 		}
 	}
 	for _, wk := range cmp.Weakened {
@@ -429,17 +501,17 @@ func changeGroups(previous, current datamap.Map, cmp datamap.Comparison) []chang
 		var text string
 		switch ch.Kind {
 		case datamap.NewCategory:
-			text = "Kind of data no longer found: " + categoryWords(ch.Name) + " in " + ch.Component + "."
+			text = "Kind of data no longer found: " + categoryWords(ch.Name) + " in " + folderName(ch.Component) + "."
 		case datamap.NewSpecial:
-			text = "Special-category data no longer found: " + specialWords(ch.Name) + " in " + ch.Component + "."
+			text = "Special-category data no longer found: " + specialWords(ch.Name) + " in " + folderName(ch.Component) + "."
 		case datamap.NewRecipient:
-			text = ch.Name + " is no longer named in " + ch.Component + "."
+			text = ch.Name + " is no longer named in " + folderName(ch.Component) + "."
 		case datamap.NewStore:
-			text = "Store " + ch.Name + " in " + ch.Component + " is gone."
+			text = "Store " + ch.Name + " in " + folderName(ch.Component) + " is gone."
 		case datamap.NewInfra:
-			text = "Cloud store " + ch.Name + " in " + ch.Component + " is gone or no longer linked to personal data."
+			text = "Cloud store " + ch.Name + " in " + folderName(ch.Component) + " is gone or no longer linked to personal data."
 		case datamap.NewSink:
-			text = "No longer written to logs: " + categoryWords(ch.Name) + " in " + ch.Component + "."
+			text = "No longer written to logs: " + categoryWords(ch.Name) + " in " + folderName(ch.Component) + "."
 		}
 		groups[5].Items = append(groups[5].Items, changeItem{text, evidence(previous, ch)})
 	}
@@ -477,8 +549,8 @@ func weakEvidence(m datamap.Map, wk datamap.Weakening) []place {
 func categoryDecision(ch datamap.Change, where []place) decision {
 	words := categoryWords(ch.Name)
 	return decision{
-		Title:  "New kind of data: " + words + " in " + ch.Component,
-		Why:    "The code now holds " + words + " in " + ch.Component + ", which the last saved map did not show.",
+		Title:  "New kind of data: " + words + " in " + folderName(ch.Component),
+		Why:    "The code now holds " + words + " in " + folderName(ch.Component) + ", which the last saved map did not show.",
 		Decide: "Decide the purpose and the legal basis (GDPR Art. 6), and add them to the record of processing.",
 		Where:  where,
 	}
@@ -488,14 +560,14 @@ func specialDecision(comp, sp string, where []place) decision {
 	words := specialWords(sp)
 	if domain.SpecialCategory(sp) == domain.SpecialCriminal {
 		return decision{
-			Title:  "Criminal data: " + words + " in " + comp,
+			Title:  "Criminal data: " + words + " in " + folderName(comp),
 			Why:    upperFirst(words) + " may only be processed under the control of official authority or where the law authorises it (GDPR Art. 10).",
 			Decide: "Decide the purpose, which law authorises the processing and whether a data protection impact assessment is needed.",
 			Where:  where,
 		}
 	}
 	return decision{
-		Title:  "Special-category data: " + words + " in " + comp,
+		Title:  "Special-category data: " + words + " in " + folderName(comp),
 		Why:    upperFirst(words) + " is special-category data (GDPR Art. 9), which may only be processed under one of the exceptions in Art. 9(2).",
 		Decide: "Decide the purpose, which Art. 9(2) exception applies and whether a data protection impact assessment is needed.",
 		Where:  where,
@@ -505,7 +577,7 @@ func specialDecision(comp, sp string, where []place) decision {
 func recipientDecision(comp string, r datamap.Recipient, where []place) decision {
 	d := decision{
 		Title:  "Outside company: " + r.Name,
-		Why:    "The code in " + comp + " names " + r.Name + ", so personal data may be sent to it.",
+		Why:    "The code in " + folderName(comp) + " names " + r.Name + ", so personal data may be sent to it.",
 		Decide: "Check there is a processor agreement (GDPR Art. 28) and that it is listed as a recipient.",
 		Where:  where,
 	}
@@ -522,34 +594,89 @@ func recipientDecision(comp string, r datamap.Recipient, where []place) decision
 func sinkDecision(comp, cat string, where []place) decision {
 	words := categoryWords(cat)
 	return decision{
-		Title:  "Personal data in logs: " + words + " in " + comp,
+		Title:  "Personal data in logs: " + words + " in " + folderName(comp),
 		Why:    "The code writes " + words + " to logs or telemetry, which are often kept longer and seen by more people than the data itself.",
 		Decide: "Decide whether logs may hold this data; if not, ask for it to be removed or masked.",
 		Where:  where,
 	}
 }
 
-// storeDecision is set when the code was checked and has no erasure path, no retention path or neither.
-func storeDecision(comp string, s datamap.Store) (decision, bool) {
-	if !s.Assessed || len(s.Erasure) > 0 && len(s.Retention) > 0 {
-		return decision{}, false
+// storesDecisions ask about erasure and about retention once each, however many stores ATO found no code for.
+func storesDecisions(stores []storeAt) []decision {
+	var noErasure, noRetention []storeAt
+	for _, s := range stores {
+		if s.Assessed && len(s.Erasure) == 0 {
+			noErasure = append(noErasure, s)
+		}
+		if s.Assessed && len(s.Retention) == 0 {
+			noRetention = append(noRetention, s)
+		}
 	}
-	d := decision{Title: "Store without erasure or retention: " + s.Name + " in " + comp}
-	switch {
-	case len(s.Erasure) == 0 && len(s.Retention) == 0:
-		d.Why = "No code was found that erases a person's data from " + s.Name + " or removes old data from it."
-		d.Decide = "Decide how a person's data is erased on request (GDPR Art. 17) and how long it is kept (Art. 5(1)(e))."
-	case len(s.Erasure) == 0:
-		d.Why = "No code was found that erases a person's data from " + s.Name + "."
-		d.Decide = "Decide how a person's data here is erased on request (GDPR Art. 17)."
-	default:
-		d.Why = "No code was found that removes old data from " + s.Name + "."
-		d.Decide = "Decide how long this data is kept and ask for a retention limit (GDPR Art. 5(1)(e))."
+	var out []decision
+	add := func(title, action, decide string, stores []storeAt) {
+		if len(stores) == 0 {
+			return
+		}
+		names, where := storeNames(stores)
+		out = append(out, decision{
+			Title:  title,
+			Why:    "Not determined for " + names + ": ATO found no code it understands that " + action + ". It may be done in a way ATO does not read.",
+			Decide: decide, Where: where,
+		})
 	}
-	if len(s.Fields) > 0 {
-		d.Where = []place{placeOf(s.Fields[0].Location)}
+	add("Erasure on request", "erases a person's data there", "Confirm how a person's data is erased on request (GDPR Art. 17).", noErasure)
+	add("Removal of old data", "removes old data there", "Decide how long this data is kept, and confirm what removes it (GDPR Art. 5(1)(e)).", noRetention)
+	return out
+}
+
+// storeAt is a store and the part of the code it is in.
+type storeAt struct {
+	comp string
+	datamap.Store
+}
+
+// storeNames names up to ten stores, and the places of the first three.
+func storeNames(stores []storeAt) (string, []place) {
+	var names []string
+	var where []place
+	for i, s := range stores {
+		if i == 10 {
+			names = append(names, fmt.Sprintf("%d more", len(stores)-10))
+			break
+		}
+		names = append(names, s.Name+" in "+folderName(s.comp))
+		if len(s.Fields) > 0 && len(where) < 3 {
+			where = append(where, placeOf(s.Fields[0].Location))
+		}
 	}
-	return d, true
+	return joinAnd(names), where
+}
+
+// recipientDecisions ask about each outside company once, however many parts of the code name it. A company that only
+// tests name needs no decision.
+func recipientDecisions(uses []recipientAt) []decision {
+	var out []decision
+	for i, u := range uses {
+		if u.TestOnly || slices.ContainsFunc(uses[:i], func(e recipientAt) bool { return e.Name == u.Name && !e.TestOnly }) {
+			continue
+		}
+		var comps []string
+		var where []place
+		for _, same := range uses[i:] {
+			if same.Name == u.Name && !same.TestOnly {
+				comps = append(comps, folderName(same.comp))
+				where = append(where, same.where...)
+			}
+		}
+		out = append(out, recipientDecision(joinAnd(comps), u.Recipient, where[:min(len(where), 3)]))
+	}
+	return out
+}
+
+type recipientAt struct {
+	comp string
+	datamap.Recipient
+	where []place
 }
 
 // infraDecision is set when a Terraform store linked to personal data is unencrypted, has no retention rule, is
@@ -576,7 +703,7 @@ func infraDecision(comp string, s datamap.Infra) (decision, bool) {
 		return decision{}, false
 	}
 	return decision{
-		Title:  "Cloud store: " + s.Address + " in " + comp,
+		Title:  "Cloud store: " + s.Address + " in " + folderName(comp),
 		Why:    "It holds personal data and " + joinAnd(issues) + ".",
 		Decide: "Decide whether to " + joinAnd(asks) + ".",
 		Where:  []place{placeOf(s.Location)},
@@ -594,6 +721,8 @@ var weakDecide = map[string]string{
 // changeDecisions lists what needs a decision because of a change since the previous map.
 func changeDecisions(m datamap.Map, cmp datamap.Comparison) []decision {
 	var special, other []decision
+	var stores []storeAt
+	var recipients []recipientAt
 	for _, ch := range cmp.Added {
 		where := evidence(m, ch)
 		c := component(m, ch.Component)
@@ -603,13 +732,13 @@ func changeDecisions(m datamap.Map, cmp datamap.Comparison) []decision {
 		case datamap.NewCategory:
 			other = append(other, categoryDecision(ch, where))
 		case datamap.NewRecipient:
-			other = append(other, recipientDecision(ch.Component, recipientOf(m, ch.Component, ch.Name), where))
+			recipients = append(recipients, recipientAt{ch.Component, recipientOf(m, ch.Component, ch.Name), where})
 		case datamap.NewSink:
 			other = append(other, sinkDecision(ch.Component, ch.Name, where))
 		case datamap.NewStore:
 			for _, s := range c.Stores {
-				if d, ok := storeDecision(ch.Component, s); ok && s.Name == ch.Name {
-					other = append(other, d)
+				if s.Name == ch.Name {
+					stores = append(stores, storeAt{ch.Component, s})
 				}
 			}
 		case datamap.NewInfra:
@@ -620,6 +749,7 @@ func changeDecisions(m datamap.Map, cmp datamap.Comparison) []decision {
 			}
 		}
 	}
+	other = append(append(recipientDecisions(recipients), other...), storesDecisions(stores)...)
 	// One decision per store, however many protections it lost.
 	for i := 0; i < len(cmp.Weakened); {
 		wk := cmp.Weakened[i]
@@ -640,22 +770,22 @@ func changeDecisions(m datamap.Map, cmp datamap.Comparison) []decision {
 // mapDecisions lists what needs a decision in a map with nothing to compare with: special-category data, outside
 // companies, stores without erasure or retention, cloud stores without protections, and logging of personal data.
 func mapDecisions(m datamap.Map) []decision {
-	var special, recipients, stores, sinks []decision
+	var special, infra, sinks []decision
+	var stores []storeAt
+	var recipients []recipientAt
 	for _, c := range m.Components {
 		for _, s := range c.Stores {
 			for _, sp := range s.Special {
 				special = append(special, specialDecision(c.Name, sp, evidence(m, datamap.Change{Component: c.Name, Kind: datamap.NewSpecial, Name: sp})))
 			}
-			if d, ok := storeDecision(c.Name, s); ok {
-				stores = append(stores, d)
-			}
+			stores = append(stores, storeAt{c.Name, s})
 		}
 		for _, r := range c.Recipients {
-			recipients = append(recipients, recipientDecision(c.Name, r, evidence(m, datamap.Change{Component: c.Name, Kind: datamap.NewRecipient, Name: r.Name})))
+			recipients = append(recipients, recipientAt{c.Name, r, evidence(m, datamap.Change{Component: c.Name, Kind: datamap.NewRecipient, Name: r.Name})})
 		}
 		for _, s := range c.Infra {
 			if d, ok := infraDecision(c.Name, s); ok {
-				stores = append(stores, d)
+				infra = append(infra, d)
 			}
 		}
 		seen := map[string]bool{}
@@ -666,7 +796,7 @@ func mapDecisions(m datamap.Map) []decision {
 			}
 		}
 	}
-	out := append(special, recipients...)
-	out = append(out, stores...)
+	out := append(special, recipientDecisions(recipients)...)
+	out = append(append(out, storesDecisions(stores)...), infra...)
 	return append(out, sinks...)
 }

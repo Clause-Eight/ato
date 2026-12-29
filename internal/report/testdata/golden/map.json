@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "tool": {
     "name": "ato",
     "version": "test"
@@ -101,5 +101,11 @@
         }
       ]
     }
-  ]
+  ],
+  "coverage": {
+    "complete": false,
+    "files_scanned": 0,
+    "schemas_read": 0,
+    "not_read": []
+  }
 }

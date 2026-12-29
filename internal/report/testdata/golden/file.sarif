@@ -52,6 +52,93 @@
           ]
         }
       },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolExecutionNotifications": [
+            {
+              "level": "warning",
+              "message": {
+                "text": "ATO could not read private (cannot open the folder: permission denied)"
+              },
+              "locations": [
+                {
+                  "physicalLocation": {
+                    "artifactLocation": {
+                      "uri": "private",
+                      "uriBaseId": "%SRCROOT%"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "ATO did not read all of docs/offer.docx (a document format ATO does not open; only its author metadata was read)"
+              },
+              "locations": [
+                {
+                  "physicalLocation": {
+                    "artifactLocation": {
+                      "uri": "docs/offer.docx",
+                      "uriBaseId": "%SRCROOT%"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "settings read from .ato.toml"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "detectors switched off: ro-cnp"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "national detectors only for RO"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "not scanned, excluded by vendor/: 12 files"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "not scanned, not matched by include src/**: 1 file"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "not scanned, git ignores them: node_modules/, dist/, .env and 1 more (--no-git scans them)"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "not shown: 3 findings below high confidence (--min-confidence low shows all)"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "files not read in full do not change the exit code, because allow_partial is set"
+              }
+            }
+          ]
+        }
+      ],
       "results": [
         {
           "ruleId": "database-dump",

@@ -21,8 +21,44 @@ type sarifLog struct {
 }
 
 type sarifRun struct {
-	Tool    sarifTool     `json:"tool"`
-	Results []sarifResult `json:"results"`
+	Tool        sarifTool         `json:"tool"`
+	Invocations []sarifInvocation `json:"invocations"`
+	Results     []sarifResult     `json:"results"`
+}
+
+// sarifInvocation carries what the scan did not look at, as notifications.
+type sarifInvocation struct {
+	ExecutionSuccessful bool                `json:"executionSuccessful"`
+	Notifications       []sarifNotification `json:"toolExecutionNotifications,omitempty"`
+}
+
+type sarifNotification struct {
+	Level     string        `json:"level"`
+	Message   sarifText     `json:"message"`
+	Locations []sarifUnread `json:"locations,omitempty"`
+}
+
+type sarifUnread struct {
+	PhysicalLocation struct {
+		ArtifactLocation sarifArtifact `json:"artifactLocation"`
+	} `json:"physicalLocation"`
+}
+
+func invocation(s domain.Summary) sarifInvocation {
+	inv := sarifInvocation{ExecutionSuccessful: true}
+	lines := UnreadLines(s)
+	for i, k := range unread(s) {
+		var at sarifUnread
+		at.PhysicalLocation.ArtifactLocation = sarifArtifact{URI: k.Path, URIBaseID: "%SRCROOT%"}
+		inv.Notifications = append(inv.Notifications, sarifNotification{Level: "warning", Message: sarifText{"ATO " + lines[i]}, Locations: []sarifUnread{at}})
+	}
+	if s.FilesScanned == 0 {
+		inv.Notifications = append(inv.Notifications, sarifNotification{Level: "warning", Message: sarifText{verdict(s)}})
+	}
+	for _, l := range SettingsLines(s) {
+		inv.Notifications = append(inv.Notifications, sarifNotification{Level: "note", Message: sarifText{l}})
+	}
+	return inv
 }
 
 type sarifTool struct {
@@ -185,7 +221,7 @@ func ruleFor(f domain.Finding) sarifRule {
 			ID:               ruleID(f),
 			Name:             ruleName(f.Label),
 			ShortDescription: sarifText{f.Label},
-			FullDescription:  sarifText{f.Label + ". The code has no path that removes this data, so it may be kept for ever or be impossible to erase on request."},
+			FullDescription:  sarifText{f.Label + ". ATO found no code it understands that removes this data. If nothing else does, it is kept for ever and cannot be erased on request."},
 			Help:             sarifText{"Add a delete or anonymising update, a retention job or a TTL for this store, or record where it happens outside the code."},
 			Properties:       map[string]any{"tags": []string{"privacy", "gdpr", "data-lifecycle"}},
 		}
@@ -229,7 +265,7 @@ func writeLog(w io.Writer, r Report, rules map[string]sarifRule, results []sarif
 	for _, id := range ids {
 		driver.Rules = append(driver.Rules, rules[id])
 	}
-	log := sarifLog{Schema: sarifSchema, Version: "2.1.0", Runs: []sarifRun{{Tool: sarifTool{Driver: driver}, Results: results}}}
+	log := sarifLog{Schema: sarifSchema, Version: "2.1.0", Runs: []sarifRun{{Tool: sarifTool{Driver: driver}, Invocations: []sarifInvocation{invocation(r.Summary)}, Results: results}}}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	enc.SetEscapeHTML(false)

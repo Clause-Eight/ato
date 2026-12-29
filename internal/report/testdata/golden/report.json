@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.2",
+  "schema_version": "2.3",
   "tool": {
     "name": "ato",
     "version": "test"
@@ -34,7 +34,8 @@
           }
         ]
       }
-    ]
+    ],
+    "complete": true
   },
   "findings": [
     {

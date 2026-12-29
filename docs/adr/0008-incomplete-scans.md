@@ -2,7 +2,8 @@
 
 Date: 2026-10-30 · Status: accepted
 
-pii-eu is called ATO since 2.0.0; see [ADR 12](0012-rename-to-ato.md).
+pii-eu is called ATO since 2.0.0; see [ADR 12](0012-rename-to-ato.md). [ADR 17](0017-say-what-was-not-looked-at.md) extends this
+decision.
 
 ## Context
 

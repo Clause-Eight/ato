@@ -12,6 +12,9 @@ inputs:
   fail-on-findings:
     description: Fail the step when there are findings.
     default: "true"
+  allow-partial:
+    description: Do not fail when a file that may hold personal data was not read in full. A file that cannot be read still fails the step.
+    default: "false"
   sarif:
     description: Write a SARIF file to this path (for GitHub code scanning, which needs GitHub Advanced Security on private repositories).
     default: ""
@@ -41,25 +44,39 @@ runs:
         SCAN_PATH: ${{ inputs.path }}
         MIN_CONFIDENCE: ${{ inputs.min-confidence }}
         FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
+        ALLOW_PARTIAL: ${{ inputs.allow-partial }}
         SARIF_PATH: ${{ inputs.sarif }}
       run: |
         set +e
-        "$RUNNER_TEMP/ato" scan --format json --output "$RUNNER_TEMP/ato.json" --min-confidence "$MIN_CONFIDENCE" "$SCAN_PATH"
+        partial=()
+        if [ "$ALLOW_PARTIAL" = "true" ]; then
+          partial=(--allow-partial)
+        fi
+        scan() {
+          "$RUNNER_TEMP/ato" scan --min-confidence "$MIN_CONFIDENCE" ${partial[@]+"${partial[@]}"} "$@" "$SCAN_PATH"
+        }
+        scan --format json --output "$RUNNER_TEMP/ato.json"
         code=$?
-        if [ "$code" -ge 2 ]; then
-          "$RUNNER_TEMP/ato" scan --min-confidence "$MIN_CONFIDENCE" "$SCAN_PATH"
+        if [ "$code" -ne 0 ] && [ "$code" -ne 1 ] && [ "$code" -ne 3 ]; then
           exit "$code"
         fi
-        "$RUNNER_TEMP/ato" scan --format github --min-confidence "$MIN_CONFIDENCE" "$SCAN_PATH"
+        scan --format github
         if [ -n "$SARIF_PATH" ]; then
-          "$RUNNER_TEMP/ato" scan --format sarif --output "$SARIF_PATH" --min-confidence "$MIN_CONFIDENCE" "$SCAN_PATH"
+          scan --format sarif --output "$SARIF_PATH"
         fi
         findings=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["summary"]["findings"])' "$RUNNER_TEMP/ato.json")
         echo "findings=$findings" >> "$GITHUB_OUTPUT"
-        if [ "$code" -eq 1 ] && [ "$FAIL_ON_FINDINGS" = "true" ]; then
-          exit 1
+        if [ "$code" -eq 1 ] && [ "$FAIL_ON_FINDINGS" != "true" ]; then
+          # Findings are allowed, but a scan that did not read everything is still not a pass.
+          python3 - "$RUNNER_TEMP/ato.json" "$ALLOW_PARTIAL" <<'PY'
+        import json, sys
+        summary = json.load(open(sys.argv[1]))["summary"]
+        allowed = sys.argv[2] == "true"
+        sys.exit(3 if summary["unreadable"] or not summary["complete"] and not allowed else 0)
+        PY
+          exit $?
         fi
-        exit 0
+        exit "$code"
 
 branding:
   icon: shield

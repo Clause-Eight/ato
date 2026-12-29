@@ -21,6 +21,14 @@ type lineContext struct {
 	number   int
 	line     string
 	previous string
+	// offset and columns are the bytes and characters of the line before this piece of it, and ignoreAbove the line
+	// before, whose ignore comment covers every piece. They are unset for a line scanned whole.
+	offset, columns int
+	// name is set for a name or a message.
+	name        bool
+	ignoreAbove *string
+	// tail is the text after the first piece that a fingerprint of a finding in it has always included.
+	tail string
 	// above are the lines just above, the nearest last, for detectors whose values depend on their record.
 	above    []string
 	segments []segment
@@ -313,9 +321,12 @@ func scanLine(ctx lineContext, dets []detectors.Detector) []domain.Finding {
 // scanSegment runs the detectors whose prefilter passes over line[start:end]; seg is nil for a whole line.
 func scanSegment(ctx *lineContext, seg *segment, start, end int, dets []detectors.Detector, matches []match) []match {
 	text := ctx.line[start:end]
+	if seg != nil && commaDecimal.MatchString(text) {
+		return matches
+	}
 	for _, d := range candidates(text, countDigits(text), dets) {
-		for _, loc := range d.Pattern.FindAllStringIndex(text, -1) {
-			if m, ok := evaluate(ctx, seg, d, start+loc[0], start+loc[1]); ok {
+		for _, v := range d.Values(text) {
+			if m, ok := evaluate(ctx, seg, d, start+v[0], start+v[1]); ok {
 				matches = append(matches, m)
 			}
 		}
@@ -349,15 +360,21 @@ const ignoreMarker = "ato:ignore"
 // legacyIgnoreMarker is the form written before the rename to ATO. It is deprecated and still honoured in 2.x.
 const legacyIgnoreMarker = "pii-eu:ignore"
 
-// applyIgnore honours `ato:ignore <reason>`, or the deprecated `pii-eu:ignore <reason>`, on the same line or the
-// line before. Without a reason the comment does not apply.
+// applyIgnore honours `ato:ignore <reason>`, or the deprecated `pii-eu:ignore <reason>`. A comment covers its own
+// line; one that stands alone on a line covers the next line. Without a reason the comment does not apply.
 func applyIgnore(fs []domain.Finding, ctx lineContext) {
 	if len(fs) == 0 {
 		return
 	}
 	found, legacy, reason := ignoreReason(ctx.line)
 	if !found {
-		found, legacy, reason = ignoreReason(ctx.previous)
+		above := ctx.previous
+		if ctx.ignoreAbove != nil {
+			above = *ctx.ignoreAbove
+		}
+		if standsAlone(above) {
+			found, legacy, reason = ignoreReason(above)
+		}
 	}
 	if !found {
 		return
@@ -380,13 +397,42 @@ func ignoreReason(line string) (found, legacy bool, reason string) {
 	if i < 0 {
 		return false, false, ""
 	}
-	rest := line[i+n:]
+	rest, _ := cutComment(line[i+n:])
+	return true, legacy, strings.TrimSpace(strings.TrimLeft(rest, " :\t-"))
+}
+
+// cutComment splits text at the first mark that closes a comment.
+func cutComment(s string) (comment, after string) {
+	at, size := len(s), 0
 	for _, end := range []string{"*/", "-->", "#}", "%}"} {
-		if j := strings.Index(rest, end); j >= 0 {
-			rest = rest[:j]
+		if j := strings.Index(s, end); j >= 0 && j < at {
+			at, size = j, len(end)
 		}
 	}
-	return true, legacy, strings.TrimSpace(strings.TrimLeft(rest, " :\t-"))
+	return s[:at], s[at+size:]
+}
+
+// commentStart matches the start of a line that is a comment and nothing else.
+var commentStart = regexp.MustCompile(`^\s*(?:#|//|/\*|\*\s|<!--|\{/\*|\{#|\{%|--\s|;|%|'\s|(?i:rem)\s)`)
+
+// codeThenComment matches text that has code before the comment holding the marker, as in `#define A 1 // `.
+var codeThenComment = regexp.MustCompile(`[\w)\]};,"'].*\s(?:#|//|/\*|<!--|--)\s*$`)
+
+// standsAlone reports whether a line holds an ignore comment and no code: only then does it speak for the next line.
+func standsAlone(line string) bool {
+	i, n := markerIndex(line, ignoreMarker), len(ignoreMarker)
+	if i < 0 {
+		i, n = strings.Index(line, legacyIgnoreMarker), len(legacyIgnoreMarker)
+	}
+	if i < 0 {
+		return false
+	}
+	before := line[:i]
+	if strings.TrimSpace(before) != "" && (!commentStart.MatchString(before) || codeThenComment.MatchString(before)) {
+		return false
+	}
+	_, after := cutComment(line[i+n:])
+	return strings.Trim(after, " \t\r}") == ""
 }
 
 // markerIndex finds marker where it starts a word, so that a longer word ending in "ato" does not count.
@@ -408,17 +454,10 @@ func isWordByte(b byte) bool {
 	return b == '_' || b == '-' || b >= '0' && b <= '9' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
 }
 
-// evaluate checks one candidate. In a segment the column name gives the keywords and the segment is the text
+// evaluate judges one valid value by what is around it. In a segment the column name gives the keywords and the segment is the text
 // judged as a table of numbers; otherwise the line and the line before do.
 func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end int) (match, bool) {
 	if ctx.inUUID(start, end) {
-		return match{}, false
-	}
-	if seg != nil && !bounded(ctx.line[seg.start:seg.end], start-seg.start, end-seg.start) || seg == nil && !bounded(ctx.line, start, end) {
-		return match{}, false
-	}
-	end, ok := validEnd(ctx.line, d, start, end)
-	if !ok {
 		return match{}, false
 	}
 	value := d.Normalize(ctx.line[start:end])
@@ -464,6 +503,9 @@ func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end i
 	// under phone is a hashed phone number), so the key is not read as another kind of value.
 	demoted := false
 	demote := func(reason string) {
+		if ctx.name && distinct[d.Name] {
+			return // in a name, a word such as "order" or "at" says little about the number beside it
+		}
 		if !demoted {
 			m.confidence = lower1(m.confidence)
 			demoted = true
@@ -508,6 +550,10 @@ func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end i
 	if numberTable(text) {
 		demote("in a line of long numbers, which is usually data such as seeds or constants")
 	}
+	if kw == "" && d.InRow != nil && d.InRow(text, start-segStart(seg), end-segStart(seg)) {
+		m.confidence = domain.Low
+		m.reasons = append(m.reasons, "part of a longer row of numbers")
+	}
 	if ctx.testPath {
 		// A test path is where real data copied from production does harm, so it is noted but does not lower a
 		// value that passed its own rules (#269). Data without a check digit (names, addresses, dates of birth,
@@ -520,6 +566,13 @@ func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end i
 		}
 	}
 	return m, true
+}
+
+func segStart(seg *segment) int {
+	if seg == nil {
+		return 0
+	}
+	return seg.start
 }
 
 // recordLines is how many lines above a value a detector's Context sees, and aboveBytes how much of the end of
@@ -543,50 +596,8 @@ func (c *lineContext) around(seg *segment, start, end int) detectors.Around {
 	return a
 }
 
-// validEnd returns where a valid value ends, trimming trailing groups when the detector allows it.
-func validEnd(line string, d detectors.Detector, start, end int) (int, bool) {
-	for {
-		if d.Validate == nil || d.Validate(d.Normalize(line[start:end])) {
-			return end, true
-		}
-		if !d.TrimGroups {
-			return 0, false
-		}
-		cut := strings.LastIndexAny(line[start:end], " -")
-		if cut <= 0 {
-			return 0, false
-		}
-		end = start + cut
-	}
-}
-
-// bounded rejects a candidate that is part of a longer token, including the digits of a decimal number
-// such as 7.6971174701310497 or 1,234567890123.
-func bounded(line string, start, end int) bool {
-	if start > 0 {
-		r, n := utf8.DecodeLastRuneInString(line[:start])
-		if isAlnum(r) || isDecimalMark(r) && start-n > 0 && isDigit(line[start-n-1]) || r == '-' && isSign(line, start-n) {
-			return false
-		}
-	}
-	if end < len(line) {
-		r, n := utf8.DecodeRuneInString(line[end:])
-		if isAlnum(r) || isDecimalMark(r) && end+n < len(line) && isDigit(line[end+n]) {
-			return false
-		}
-	}
-	return true
-}
-
-func isDecimalMark(r rune) bool { return r == '.' || r == ',' }
-
-// isSign reports whether the minus at i is a number's sign: at the start, or after a space, bracket, comma or operator.
-func isSign(line string, i int) bool {
-	if i == 0 {
-		return true
-	}
-	return strings.ContainsRune(" \t([{,=:", rune(line[i-1]))
-}
+// commaDecimal matches a cell that is one number with a decimal comma, as spreadsheets export them in most of the EU.
+var commaDecimal = regexp.MustCompile(`^\s*[-+]?\d{1,8},\d+\s*$`)
 
 func isDigit(b byte) bool { return b >= '0' && b <= '9' }
 
@@ -603,13 +614,36 @@ func keyword(lower string, words []string) string {
 				break
 			}
 			i += from
-			if wordBreak(lower, i, i+len(w)) {
+			if wordBreak(lower, i, i+len(w)) && !(w == "ico" && fileType(lower, i, i+len(w))) {
 				return w
 			}
 			from = i + 1
 		}
 	}
 	return ""
+}
+
+// imageTypes are the file types ico is listed with.
+var imageTypes = regexp.MustCompile(`\b(?:png|jpe?g|gif|svg|webp|bmp|css|woff2?)\b`)
+
+// fileType reports whether "ico" at s[start:end] is the icon file type and not the Czech and Slovak company number
+// (IČO): the ending of a file name, one of several types, or part of a media type. customer.ico = is a field.
+func fileType(s string, start, end int) bool {
+	line := s[strings.LastIndexByte(s[:start], '\n')+1:]
+	if i := strings.IndexByte(line, '\n'); i >= 0 {
+		line = line[:i]
+	}
+	if imageTypes.MatchString(line) {
+		return true
+	}
+	before, after := s[:start], strings.TrimLeft(s[end:], " \t\"'`]")
+	switch {
+	case strings.HasSuffix(before, "|") || strings.HasPrefix(after, "|") || strings.HasSuffix(before, "/"):
+		return true
+	case strings.HasSuffix(before, "."):
+		return !strings.HasPrefix(after, "=") && !strings.HasPrefix(after, ":")
+	}
+	return false
 }
 
 func wordBreak(s string, start, end int) bool {
@@ -687,7 +721,7 @@ func toFindings(ctx lineContext, ms []match) []domain.Finding {
 	if len(ms) == 0 {
 		return nil
 	}
-	shape := lineShape(ctx.line, ms)
+	shape := lineShape(ctx.line+ctx.tail, ms)
 	out := make([]domain.Finding, 0, len(ms))
 	for i, m := range ms {
 		category := domain.DataCategory("")
@@ -711,6 +745,7 @@ func toFindings(ctx lineContext, ms []match) []domain.Finding {
 			Sample:      m.sample,
 			TestPath:    ctx.testPath,
 			Keyword:     m.keyword,
+			National:    m.det.National(),
 			Fingerprint: fingerprint(m.det.Name, ctx.path, shape, i),
 			Possible:    possible(m.possible),
 		})

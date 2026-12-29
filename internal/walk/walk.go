@@ -51,53 +51,114 @@ func LockFile(rel string) bool {
 	return lockFiles[strings.ToLower(path.Base(rel))]
 }
 
-// Files lists the files under root that match the options, sorted by path.
+// Listing is what a folder holds for a scan: the files to scan, and what is left out and why.
+type Listing struct {
+	Files      []File
+	Skipped    []domain.Skipped
+	Unreadable []domain.Skipped
+	LeftOut    domain.LeftOut
+}
+
+// Files lists the files under root that match the options, sorted by path, and what was skipped.
 func Files(root string, opts Options) ([]File, []domain.Skipped, error) {
+	l, err := List(root, opts)
+	return l.Files, append(l.Skipped, l.Unreadable...), err
+}
+
+// List lists the files under root that match the options, sorted by path. Everything under root that is not in Files
+// is accounted for in the rest of the listing.
+func List(root string, opts Options) (Listing, error) {
 	info, err := os.Stat(root)
 	if err != nil {
-		return nil, nil, fmt.Errorf("cannot open %s: %w", root, err)
-	}
-	if !info.IsDir() {
-		return single(root, info, opts)
-	}
-	if opts.Staged {
-		return stagedFiles(root, opts)
-	}
-	rels, err := candidates(root, opts.NoGit)
-	if err != nil {
-		return nil, nil, err
+		return Listing{}, fmt.Errorf("cannot open %s: %w", root, err)
 	}
 	inc, err := compileAll(opts.Include)
 	if err != nil {
-		return nil, nil, err
+		return Listing{}, err
 	}
 	exc, err := compileAll(opts.Exclude)
 	if err != nil {
-		return nil, nil, err
+		return Listing{}, err
 	}
-	var files []File
-	var skipped []domain.Skipped
+	if !info.IsDir() {
+		files, skipped, err := single(root, info, opts)
+		return Listing{Files: files, Skipped: skipped}, err
+	}
+	if opts.Staged {
+		return stagedFiles(root, inc, exc)
+	}
+	l, rels, err := candidates(root, opts.NoGit)
+	if err != nil {
+		return Listing{}, err
+	}
 	for _, rel := range rels {
-		if !selected(rel, inc, exc) {
+		rel, nested := strings.CutSuffix(rel, "/")
+		if !l.selected(rel, inc, exc) {
 			continue
+		}
+		skip := func(reason string, notRead bool) {
+			l.Skipped = append(l.Skipped, domain.Skipped{Path: rel, Reason: reason, NotRead: notRead})
 		}
 		abs := filepath.Join(root, filepath.FromSlash(rel))
 		st, err := os.Lstat(abs)
-		if err != nil || !st.Mode().IsRegular() {
-			continue
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			// Deleted from the working copy and still in git's index.
+		case err != nil:
+			l.Unreadable = append(l.Unreadable, domain.Skipped{Path: rel, Reason: Reason(err)})
+		case st.IsDir() || nested:
+			if names, err := os.ReadDir(abs); err == nil && len(names) == 0 {
+				skip("a git submodule that is not checked out", false)
+			} else {
+				skip("a git repository inside this one; scan it on its own", true)
+			}
+		case st.Mode()&fs.ModeSymlink != 0:
+			if reason, notRead := linkReason(root, abs); reason != "" {
+				skip(reason, notRead)
+			}
+		case !st.Mode().IsRegular():
+			skip("not a regular file", false)
+		case LockFile(rel):
+			skip("a generated dependency lock file", false)
+		case tooLarge(rel, st.Size(), opts.MaxFileSize):
+			skip(fmt.Sprintf("larger than %d bytes", opts.MaxFileSize), true)
+		default:
+			l.Files = append(l.Files, File{Rel: rel, Abs: abs, Size: st.Size(), Root: root})
 		}
-		if LockFile(rel) {
-			skipped = append(skipped, domain.Skipped{Path: rel, Reason: "a generated dependency lock file"})
-			continue
-		}
-		if tooLarge(rel, st.Size(), opts.MaxFileSize) {
-			skipped = append(skipped, domain.Skipped{Path: rel, Reason: fmt.Sprintf("larger than %d bytes", opts.MaxFileSize), NotRead: true})
-			continue
-		}
-		files = append(files, File{Rel: rel, Abs: abs, Size: st.Size(), Root: root})
 	}
-	sort.Slice(files, func(i, j int) bool { return files[i].Rel < files[j].Rel })
-	return files, skipped, nil
+	sort.Slice(l.Files, func(i, j int) bool { return l.Files[i].Rel < l.Files[j].Rel })
+	return l, nil
+}
+
+// linkReason says why a symbolic link is not followed. One that leads out of the scanned folder is not read; the
+// target of one that stays inside is scanned, or left out, under its own path.
+func linkReason(root, abs string) (string, bool) {
+	target, err := filepath.EvalSymlinks(abs)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "a link to a path that does not exist", false
+	}
+	if err != nil {
+		return "a link that cannot be followed", true
+	}
+	top, err := filepath.EvalSymlinks(root)
+	if err == nil {
+		target, _ = filepath.Abs(target)
+		top, _ = filepath.Abs(top)
+		if rel, err := filepath.Rel(top, target); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return "a link to a path inside the scanned folder", false
+		}
+	}
+	return "a link to a path outside the scanned folder", true
+}
+
+// reasonOf is an error without its path, which is printed next to it.
+// Reason is what went wrong, without the path that the error repeats: a report names the file itself.
+func Reason(err error) string {
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		return pe.Err.Error()
+	}
+	return err.Error()
 }
 
 func single(path string, info fs.FileInfo, opts Options) ([]File, []domain.Skipped, error) {
@@ -128,40 +189,84 @@ func DataKind(name string) string {
 }
 
 func selected(rel string, inc, exc []glob) bool {
-	if len(inc) > 0 && !matchAny(inc, rel) {
-		return false
-	}
-	return !matchAny(exc, rel)
+	return !matchAny(exc, rel) && (len(inc) == 0 || matchAny(inc, rel))
 }
 
-func candidates(root string, noGit bool) ([]string, error) {
+// selected applies the include and exclude patterns to a path, and counts what they leave out.
+func (l *Listing) selected(rel string, inc, exc []glob) bool {
+	switch {
+	case matchAny(exc, rel):
+		l.LeftOut.Excluded++
+		return false
+	case len(inc) > 0 && !matchAny(inc, rel):
+		l.LeftOut.NotIncluded++
+		return false
+	}
+	return true
+}
+
+// candidates lists every path under root that may be scanned: what git knows or, without git, every file. A folder
+// that git ignores was named on purpose, so it is walked.
+func candidates(root string, noGit bool) (Listing, []string, error) {
 	if !noGit {
-		if rels, ok := gitFiles(root); ok {
-			return rels, nil
+		if l, rels, ok := gitFiles(root); ok {
+			return l, rels, nil
 		}
 	}
 	return walkFiles(root)
 }
 
-func gitFiles(root string) ([]string, bool) {
+func gitFiles(root string) (Listing, []string, bool) {
 	if _, err := exec.LookPath("git"); err != nil {
-		return nil, false
+		return Listing{}, nil, false
 	}
 	top, err := gitCommand(root, "rev-parse", "--is-inside-work-tree").Output()
 	if err != nil || strings.TrimSpace(string(top)) != "true" {
-		return nil, false
+		return Listing{}, nil, false
 	}
-	out, err := gitCommand(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard").Output()
+	if gitCommand(root, "check-ignore", "-q", ".").Run() == nil {
+		return Listing{}, nil, false
+	}
+	var l Listing
+	var warnings bytes.Buffer
+	list := gitCommand(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	list.Stderr = &warnings
+	out, err := list.Output()
 	if err != nil {
-		return nil, false
+		return Listing{}, nil, false
 	}
+	if warnings.Len() > 0 {
+		l.Unreadable = closedFolders(root, warnings.String())
+	}
+	if ignored, err := gitCommand(root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory").Output(); err == nil {
+		l.LeftOut.GitIgnored = splitNUL(ignored)
+	}
+	return l, splitNUL(out), true
+}
+
+func splitNUL(out []byte) []string {
 	var rels []string
 	for _, p := range bytes.Split(out, []byte{0}) {
 		if len(p) > 0 {
 			rels = append(rels, string(p))
 		}
 	}
-	return rels, true
+	return rels
+}
+
+// closedFolders are the folders git could not open and only warned about.
+func closedFolders(root, warnings string) []domain.Skipped {
+	l, _, err := walkFiles(root)
+	if err != nil {
+		return nil
+	}
+	var out []domain.Skipped
+	for _, s := range l.Unreadable {
+		if strings.Contains(warnings, s.Path+"/") {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // untrusted turns off every setting a repository's own config could use to make git run a command while
@@ -192,60 +297,57 @@ func gitCommand(root string, args ...string) *exec.Cmd {
 	return cmd
 }
 
-func walkFiles(root string) ([]string, error) {
+func walkFiles(root string) (Listing, []string, error) {
+	var l Listing
 	var rels []string
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	top := root
+	if target, err := filepath.EvalSymlinks(root); err == nil {
+		// WalkDir does not enter a root that is itself a link.
+		top = target
+	}
+	err := filepath.WalkDir(top, func(path string, d fs.DirEntry, err error) error {
+		rel, relErr := filepath.Rel(top, path)
+		if relErr != nil {
+			return relErr
+		}
 		if err != nil {
-			if path == root {
+			if path == top {
 				return err
 			}
+			l.Unreadable = append(l.Unreadable, domain.Skipped{Path: filepath.ToSlash(rel), Reason: "cannot open the folder: " + Reason(err)})
 			return nil
 		}
 		if d.IsDir() {
-			if path != root && alwaysSkippedDirs[d.Name()] {
+			if path != top && alwaysSkippedDirs[d.Name()] {
 				return filepath.SkipDir
 			}
 			return nil
-		}
-		rel, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
 		}
 		rels = append(rels, filepath.ToSlash(rel))
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot list %s: %w", root, err)
+		return Listing{}, nil, fmt.Errorf("cannot list %s: %w", root, err)
 	}
-	return rels, nil
+	return l, rels, nil
 }
 
 // ErrNotGit is returned when staged files are asked for outside a git work tree.
 var ErrNotGit = errors.New("--staged needs a git work tree")
 
-func stagedFiles(root string, opts Options) ([]File, []domain.Skipped, error) {
+func stagedFiles(root string, inc, exc []glob) (Listing, error) {
 	out, err := gitCommand(root, "diff", "--cached", "--name-only", "--no-ext-diff", "--no-textconv", "-z", "--diff-filter=ACMR").Output()
 	if err != nil {
-		return nil, nil, ErrNotGit
+		return Listing{}, ErrNotGit
 	}
-	inc, err := compileAll(opts.Include)
-	if err != nil {
-		return nil, nil, err
-	}
-	exc, err := compileAll(opts.Exclude)
-	if err != nil {
-		return nil, nil, err
-	}
-	var files []File
-	for _, p := range bytes.Split(out, []byte{0}) {
-		rel := string(p)
-		if rel == "" || !selected(rel, inc, exc) {
-			continue
+	var l Listing
+	for _, rel := range splitNUL(out) {
+		if l.selected(rel, inc, exc) {
+			l.Files = append(l.Files, File{Rel: rel, Abs: filepath.Join(root, filepath.FromSlash(rel)), Root: root, Staged: true})
 		}
-		files = append(files, File{Rel: rel, Abs: filepath.Join(root, filepath.FromSlash(rel)), Root: root, Staged: true})
 	}
-	sort.Slice(files, func(i, j int) bool { return files[i].Rel < files[j].Rel })
-	return files, nil, nil
+	sort.Slice(l.Files, func(i, j int) bool { return l.Files[i].Rel < l.Files[j].Rel })
+	return l, nil
 }
 
 // Open returns the file's content: the staged version for staged files, the working copy otherwise.

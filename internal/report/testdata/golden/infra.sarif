@@ -33,6 +33,11 @@
           ]
         }
       },
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
       "results": [
         {
           "ruleId": "tf-non-eea-region",
