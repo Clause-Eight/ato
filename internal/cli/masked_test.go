@@ -153,3 +153,28 @@ func TestHiddenFindingsSayWhatTheyAre(t *testing.T) {
 		t.Errorf("the settings hide what is left out:\n%s", out)
 	}
 }
+
+// TestSeparatorsInFileNames: in the name of a file _ - and . separate a value from what is beside it.
+func TestSeparatorsInFileNames(t *testing.T) {
+	cnp := values(t, "ro-cnp", 1)[0]
+	for name, value := range map[string]string{
+		"ana.pop@popescu-familie.ro-2026-01-05.pdf": "ana.pop@", "ana.pop@popescu-familie.ro_2026.csv": "ana.pop@", "ana.pop@popescu-familie.ro.2026-01-05.pdf": "ana.pop@",
+		cnp + ".1.txt": cnp, "1." + cnp + ".txt": cnp, "order_" + cnp + ".txt": cnp, "invoice-" + cnp + "-2.pdf": cnp, "-" + cnp + ".txt": cnp,
+		"2026-01-05." + cnp + ".2.txt": cnp, "scan." + cnp + "_final.pdf": cnp, "transaction." + cnp: cnp,
+	} {
+		dir := folder(t, map[string]string{name: "nothing\n"})
+		for _, format := range []string{"text", "json"} {
+			code, out, _ := run("scan", "--no-git", "--allow-partial", "--format", format, dir)
+			expect(t, name, ExitFindings, code, out, "in the name of the file")
+			if strings.Contains(out, value) {
+				t.Errorf("%s: %s prints the value", name, format)
+			}
+		}
+	}
+	for _, name := range []string{"app-1.2.3456789.jar", "data-7.6971174701310497.txt", "2026.01.05.123456.log", "lib@2.1.0-beta.tgz.txt", "icon@2x-dark.png"} {
+		code, out, _ := run("scan", "--no-git", folder(t, map[string]string{name: "nothing\n"}))
+		if code == ExitFindings {
+			t.Errorf("%s: %s", name, out)
+		}
+	}
+}

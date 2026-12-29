@@ -24,7 +24,7 @@ type lineContext struct {
 	// offset and columns are the bytes and characters of the line before this piece of it, and ignoreAbove the line
 	// before, whose ignore comment covers every piece. They are unset for a line scanned whole.
 	offset, columns int
-	// name is set for a name or a message, where a word such as "at" says nothing about the number beside it.
+	// name is set for a name or a message.
 	name        bool
 	ignoreAbove *string
 	// tail is the text after the first piece that a fingerprint of a finding in it has always included.
@@ -503,6 +503,9 @@ func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end i
 	// under phone is a hashed phone number), so the key is not read as another kind of value.
 	demoted := false
 	demote := func(reason string) {
+		if ctx.name && distinct[d.Name] {
+			return // in a name, a word such as "order" or "at" says little about the number beside it
+		}
 		if !demoted {
 			m.confidence = lower1(m.confidence)
 			demoted = true
@@ -541,11 +544,15 @@ func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end i
 	if m.sample {
 		return m, true
 	}
-	if kw == "" && millisTimestamp(value) && timeLabel.MatchString(text) && !(ctx.name && distinct[d.Name]) {
+	if kw == "" && millisTimestamp(value) && timeLabel.MatchString(text) {
 		demote("a time in milliseconds under a time-like name, such as created_at")
 	}
 	if numberTable(text) {
 		demote("in a line of long numbers, which is usually data such as seeds or constants")
+	}
+	if kw == "" && d.InRow != nil && d.InRow(text, start-segStart(seg), end-segStart(seg)) {
+		m.confidence = domain.Low
+		m.reasons = append(m.reasons, "part of a longer row of numbers")
 	}
 	if ctx.testPath {
 		// A test path is where real data copied from production does harm, so it is noted but does not lower a
@@ -559,6 +566,13 @@ func evaluate(ctx *lineContext, seg *segment, d detectors.Detector, start, end i
 		}
 	}
 	return m, true
+}
+
+func segStart(seg *segment) int {
+	if seg == nil {
+		return 0
+	}
+	return seg.start
 }
 
 // recordLines is how many lines above a value a detector's Context sees, and aboveBytes how much of the end of

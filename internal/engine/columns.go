@@ -28,7 +28,7 @@ type splitter interface {
 
 // splitterFor picks the splitter for a path, or nil for plain text.
 func splitterFor(p string, dets []detectors.Detector) splitter {
-	names := nameChecker{dets}
+	names := nameChecker{dets: dets}
 	switch kind := walk.DataKind(p); kind {
 	case "csv", "tsv":
 		return &delimited{path: p, format: kind, tsv: kind == "tsv", checker: names}

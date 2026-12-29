@@ -2,6 +2,7 @@ package engine
 
 import (
 	"math/rand"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -131,5 +132,52 @@ func TestASampleHidesNothing(t *testing.T) {
 	v := iban(rand.New(rand.NewSource(8)))
 	if fs := found(t, "iban", v+" that will come soon\n"); len(fs) != 1 {
 		t.Errorf("an IBAN before four-letter words: %d found", len(fs))
+	}
+}
+
+// TestCardsInRowsOfNumbers: a row of 4-digit numbers offers many ways to cut out a valid card, so one needs more than its
+// check digit there. Cards beside each other, or beside a few other digits, keep their confidence.
+func TestCardsInRowsOfNumbers(t *testing.T) {
+	gen, _ := synth.For("card")
+	r := rand.New(rand.NewSource(6))
+	var cards []string
+	for len(cards) < 3 {
+		if v := gen(r); len(v) == 16 {
+			cards = append(cards, v[:4]+" "+v[4:8]+" "+v[8:12]+" "+v[12:])
+		}
+	}
+	sure := func(text string) int {
+		n := 0
+		for _, f := range found(t, "card", text+"\n") {
+			if f.Confidence > domain.Low {
+				n++
+			}
+		}
+		return n
+	}
+	for text, want := range map[string]int{
+		cards[0]:                           1,
+		cards[0] + " 1227":                 1,
+		"ref: " + cards[0] + " 1227 123":   1,
+		cards[0] + " " + cards[1]:          2,
+		strings.Join(cards, " "):           3,
+		strings.Join(cards, " ") + " 1227": 3,
+		"0000 1111 2222 3333 " + cards[0] + " 4444 5555 6666 7777": 0,
+		"card 0000 1111 2222 3333 " + cards[0] + " 4444 5555":      1,
+	} {
+		if got := sure(text); got != want {
+			t.Errorf("%q: %d, want %d", text, got, want)
+		}
+	}
+	noise := 0
+	for range 1000 {
+		var row []string
+		for range 12 {
+			row = append(row, strconv.Itoa(1000+r.Intn(9000)))
+		}
+		noise += sure(strings.Join(row, " "))
+	}
+	if noise > 5 {
+		t.Errorf("%d cards in 1000 rows of random numbers", noise)
 	}
 }

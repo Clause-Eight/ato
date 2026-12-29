@@ -26,12 +26,56 @@ func init() {
 		Base:        domain.Medium,
 		Samples:     sampleCards,
 		TrimGroups:  true,
+		InRow:       cardInRow,
 		Formatted:   regexp.MustCompile(`^\d{4} \d{4} \d{4} \d{4}$|^\d{4}-\d{4}-\d{4}-\d{4}$|^\d{4} \d{6} \d{5}$|^\d{4}-\d{6}-\d{5}$`),
 		Validation:  "brand prefix, length and Luhn check are valid",
 	})
 }
 
 var cardPattern = regexp.MustCompile(`\d{4}[ -]?\d{6}[ -]?\d{5}|\d{4}(?:[ -]?\d{4}){2}(?:[ -]?\d{1,4}){1,2}`)
+
+// fours is a number in groups of four digits, the last of which may be shorter.
+var fours = regexp.MustCompile(`^\d{4}(?:[ -]\d{4}){2,3}(?:[ -]\d{1,4})?$`)
+
+// cardInRow reports whether a card number written in groups of four is only a part of a longer row of such groups, and the
+// row is not a list of cards: cut into fours from its start, with fewer than four groups left over, all are valid cards.
+// That keeps cards beside each other, and a card with a number, an expiry date or a security code after it.
+func cardInRow(text string, start, end int) bool {
+	if !fours.MatchString(text[start:end]) {
+		return false
+	}
+	from, to := start, end
+	for from >= 5 && (from == 5 || !isASCIIAlnum(text[from-6])) && isGroup(text[from-5:from-1]) && isGap(text[from-1]) {
+		from -= 5
+	}
+	for to+5 <= len(text) && (to+5 == len(text) || !isASCIIAlnum(text[to+5])) && isGap(text[to]) && isGroup(text[to+1:to+5]) {
+		to += 5
+	}
+	if from == start && to == end {
+		return false
+	}
+	n := (to - from + 1) / 5
+	if end-start != 19 || (start-from)%20 != 0 {
+		return true
+	}
+	for i := 0; i+4 <= n; i += 4 {
+		if CardBrand(DigitsOnly(text[from+5*i:from+5*i+19])) == "" {
+			return true
+		}
+	}
+	return false
+}
+
+func isGap(c byte) bool { return c == ' ' || c == '-' }
+
+func isGroup(s string) bool {
+	for i := range len(s) {
+		if !isASCIIDigit(s[i]) {
+			return false
+		}
+	}
+	return true
+}
 
 type cardRange struct {
 	brand   string

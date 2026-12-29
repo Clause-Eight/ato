@@ -2,6 +2,8 @@ package engine
 
 import (
 	"reflect"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -14,7 +16,11 @@ import (
 // object keyed by email address), so they are checked like content before anything is printed (GDPR Art. 5(1)(f)).
 
 // nameChecker finds personal data in names.
-type nameChecker struct{ dets []detectors.Detector }
+type nameChecker struct {
+	dets []detectors.Detector
+	// text is set for text that is not a name, where 7.6971174701310497 is a decimal number.
+	text bool
+}
 
 // matches are the values found in a name, at medium confidence or above; an email address counts without a word
 // next to it, since a name has no room for one. A bare time in milliseconds, common in the names of migrations and
@@ -24,7 +30,7 @@ func (c nameChecker) matches(name string) []domain.Finding {
 		return nil
 	}
 	var out []domain.Finding
-	for _, f := range scanLine(lineContext{line: name, number: 1, name: true}, c.dets) {
+	for _, f := range c.scan(name) {
 		if f.Detector == "email" {
 			if f.Sample || !mailAddress(&f, name) {
 				continue
@@ -36,6 +42,40 @@ func (c nameChecker) matches(name string) []domain.Finding {
 		}
 	}
 	return out
+}
+
+// longDecimal is a computed number written in full, as in loss-0.4926971174701310.ckpt.
+var longDecimal = regexp.MustCompile(`^\d\.\d{14}`)
+
+// scan finds values in a name. In the name of a file a dot or a dash is a separator, not a decimal mark or a sign, so the
+// name is also read with those written as underscores. Short numbers are left out there: versions are full of them.
+func (c nameChecker) scan(name string) []domain.Finding {
+	fs := scanLine(lineContext{line: name, number: 1, name: true}, c.dets)
+	if c.text {
+		return fs
+	}
+	b := []byte(name)
+	for i := range b {
+		if i > 0 && longDecimal.MatchString(name[i-1:]) && (i == 1 || !isAlnum(rune(name[i-2]))) {
+			continue
+		}
+		switch {
+		case b[i] == '.' && i > 0 && i+1 < len(b) && isDigit(b[i-1]) && isDigit(b[i+1]), b[i] == '-' && (i == 0 || !isAlnum(rune(b[i-1]))):
+			b[i] = '_'
+		}
+	}
+	if string(b) == name {
+		return fs
+	}
+	found := len(fs)
+	for _, f := range scanLine(lineContext{line: string(b), number: 1, name: true}, c.dets) {
+		known := slices.ContainsFunc(fs[:found], func(k domain.Finding) bool { return f.Span.Start < k.Span.End && k.Span.Start < f.Span.End })
+		if !known && len(f.Value) >= 10 {
+			fs = append(fs, f)
+		}
+	}
+	slices.SortFunc(fs, func(a, b domain.Finding) int { return a.Span.Start - b.Span.Start })
+	return fs
 }
 
 // mailDomains are the endings that make an @ in a name an email address and not a version, a scale or a unit, as in
@@ -60,10 +100,12 @@ func mailAddress(f *domain.Finding, name string) bool {
 	}
 	labels := strings.Split(host, ".")
 	for n := len(labels); n > 1; n-- {
-		if !mailDomains[strings.ToLower(labels[n-1])] {
+		// A date or a word can follow with a dash: a@b.eu-2026-01-05.pdf.
+		last, _, _ := strings.Cut(labels[n-1], "-")
+		if !mailDomains[strings.ToLower(last)] {
 			continue
 		}
-		address := local + "@" + strings.Join(labels[:n], ".")
+		address := local + "@" + strings.Join(append(slices.Clone(labels[:n-1]), last), ".")
 		rest := f.Value[len(address):]
 		if !strings.HasSuffix(name[:f.Span.End], rest) {
 			return true // the ending is encoded, so the whole is masked
@@ -100,7 +142,7 @@ func fullName(s string) bool {
 type Masker struct{ c nameChecker }
 
 // NewMasker masks what the given detectors find.
-func NewMasker(dets []detectors.Detector) Masker { return Masker{nameChecker{dets}} }
+func NewMasker(dets []detectors.Detector) Masker { return Masker{nameChecker{dets: dets}} }
 
 // Text masks s, and writes control characters as escapes, so that a name cannot start a new line in a log or change
 // what a terminal shows. The parts of a path are looked at one by one.
@@ -118,6 +160,7 @@ func (m Masker) Text(s string) string {
 
 // Lines masks text of several lines, such as a diff, and leaves its layout alone.
 func (m Masker) Lines(s string) string {
+	m.c.text = true
 	lines := strings.Split(s, "\n")
 	for i, l := range lines {
 		cells := strings.Split(l, "\t")
