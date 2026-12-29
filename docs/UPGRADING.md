@@ -28,6 +28,8 @@ To accept every file that is not read in full, use `--allow-partial`, or `allow_
 
 `ato baseline` and `ato fix` now also exit `3` when something was not read, after they did their work. `ato map` and `ato inventory` do so for models in SQLModel, Doctrine XML and Frappe DocType, which ATO recognises but does not read.
 
+`ato map --diff` now exits `3` instead of `0` when any file was not read, for example a PDF, even if the map did not change. If you use it in CI, exclude those files or use `--allow-partial`.
+
 ### Exit code 1: new findings
 
 - **More is read**: UTF-16 text, text with stray NUL bytes, lines longer than 1 MiB, `.jar`, `.war` and `.ear` files, compressed files under any name (`app.log.1`), and values in file and folder names.
